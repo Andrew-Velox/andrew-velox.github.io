@@ -225,10 +225,10 @@ const Ico = ({ d, size }: { d: string; size: number }) => (
 
 const PALETTE: [string, string, string, string, string] = [
   "#ebedf0",
-  "#b7e4c4",
-  "#6fcf8c",
-  "#2fb35a",
-  "#16803c",
+  "#fff2b3",
+  "#ffe066",
+  "#ffc928",
+  "#d99500",
 ];
 const MON = [
   "Jan",
@@ -1100,7 +1100,7 @@ export default function ContributionSkyline({
               className={`flex items-center gap-2 rounded-full py-1.5 pl-2 pr-3 text-[12.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3]/60 ${streak === c.id ? "bg-[#1d1d1f] text-white" : "bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#ececef]"}`}
             >
               <span
-                className={`grid h-5 w-5 place-items-center rounded-full ${c.id === "now" ? "text-[#ff9f0a]" : c.id === "long" ? "text-[#ffcc00]" : "text-[#30d158]"} ${streak === c.id ? "bg-white/15" : "bg-white"}`}
+                className={`grid h-5 w-5 place-items-center rounded-full ${c.id === "now" ? "text-[#ff9f0a]" : c.id === "long" ? "text-[#ffcc00]" : "text-[#d99500]"} ${streak === c.id ? "bg-white/15" : "bg-white"}`}
               >
                 <Ico d={c.icon} size={11} />
               </span>
