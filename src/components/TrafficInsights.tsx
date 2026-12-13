@@ -23,13 +23,15 @@ function logUmamiIssue(message: string) {
 
 async function getStats(
   origin: string,
+  apiPrefix: string,
   share: UmamiShare,
   startAt: number,
   endAt: number,
   compare = false,
 ): Promise<UmamiStats | null> {
+  const apiPath = apiPrefix ? `/${apiPrefix}/api` : '/api';
   const url = new URL(
-    `/api/websites/${encodeURIComponent(share.websiteId)}/stats`,
+    `${apiPath}/websites/${encodeURIComponent(share.websiteId)}/stats`,
     origin,
   );
   url.searchParams.set('startAt', String(startAt));
@@ -77,12 +79,20 @@ async function getStats(
   }
 }
 
-async function getShare(origin: string, slug: string): Promise<UmamiShare | null> {
+async function getShare(
+  origin: string,
+  apiPrefix: string,
+  slug: string,
+): Promise<UmamiShare | null> {
   try {
-    const response = await fetch(new URL(`/api/share/${encodeURIComponent(slug)}`, origin), {
-      headers: { Accept: 'application/json' },
-      cache: 'force-cache',
-    });
+    const apiPath = apiPrefix ? `/${apiPrefix}/api` : '/api';
+    const response = await fetch(
+      new URL(`${apiPath}/share/${encodeURIComponent(slug)}`, origin),
+      {
+        headers: { Accept: 'application/json' },
+        cache: 'force-cache',
+      },
+    );
     if (!response.ok) {
       logUmamiIssue(`The Umami share endpoint returned HTTP ${response.status}.`);
       return null;
@@ -123,7 +133,25 @@ async function getTrafficData() {
     return null;
   }
 
-  const pathParts = parsedShareUrl.pathname.split('/').filter(Boolean);
+  let resolvedShareUrl: URL;
+  try {
+    // Umami Cloud short links redirect to a region-prefixed share path (for
+    // example /analytics/eu/share/{slug}); API requests need that same prefix.
+    const response = await fetch(parsedShareUrl, {
+      headers: { Accept: 'text/html' },
+      cache: 'force-cache',
+    });
+    if (!response.ok) {
+      logUmamiIssue(`The Umami share page returned HTTP ${response.status}.`);
+      return null;
+    }
+    resolvedShareUrl = new URL(response.url || parsedShareUrl.href);
+  } catch {
+    logUmamiIssue('The Umami share page could not be reached.');
+    return null;
+  }
+
+  const pathParts = resolvedShareUrl.pathname.split('/').filter(Boolean);
   const shareIndex = pathParts.indexOf('share');
   const slug = shareIndex >= 0 ? pathParts[shareIndex + 1] : undefined;
   if (!slug) {
@@ -131,8 +159,9 @@ async function getTrafficData() {
     return null;
   }
 
-  const origin = parsedShareUrl.origin;
-  const share = await getShare(origin, slug);
+  const origin = resolvedShareUrl.origin;
+  const apiPrefix = pathParts.slice(0, shareIndex).join('/');
+  const share = await getShare(origin, apiPrefix, slug);
   if (!share) return null;
 
   const today = new Date();
@@ -141,10 +170,10 @@ async function getTrafficData() {
   const rangeEnd = todayStart + DAY_MS;
 
   const [summary, ...daily] = await Promise.all([
-    getStats(origin, share, rangeStart, rangeEnd, true),
+    getStats(origin, apiPrefix, share, rangeStart, rangeEnd, true),
     ...Array.from({ length: 7 }, (_, i) => {
       const startAt = rangeStart + i * DAY_MS;
-      return getStats(origin, share, startAt, startAt + DAY_MS);
+      return getStats(origin, apiPrefix, share, startAt, startAt + DAY_MS);
     }),
   ]);
 
