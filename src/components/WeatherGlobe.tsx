@@ -70,7 +70,7 @@ const THETA_LIMIT = 0.4;
 const BASE_MARKER = 0.035;
 const ACTIVE_MARKER = 0.07;
 
-export default function WeatherGlobe({ variant = 'weather' }: { variant?: 'weather' | 'footer' }) {
+export default function WeatherGlobe() {
   const hostRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [weather, setWeather] = useState<Record<string, Weather>>({});
@@ -81,7 +81,6 @@ export default function WeatherGlobe({ variant = 'weather' }: { variant?: 'weath
 
   // Live weather for every city in one request. Failure just leaves the placeholders.
   useEffect(() => {
-    if (variant === 'footer') return;
     const ctrl = new AbortController();
     const lat = CITIES.map((c) => c.lat).join(',');
     const lon = CITIES.map((c) => c.lon).join(',');
@@ -106,7 +105,7 @@ export default function WeatherGlobe({ variant = 'weather' }: { variant?: 'weath
       })
       .catch(() => {});
     return () => ctrl.abort();
-  }, [variant]);
+  }, []);
 
   const select = useCallback((i: number) => {
     activeRef.current = i;
@@ -147,14 +146,12 @@ export default function WeatherGlobe({ variant = 'weather' }: { variant?: 'weath
     let raf = 0;
 
     const markers = () =>
-      variant === 'footer'
-        ? []
-        : CITIES.map((c, i) => ({
-            id: markerId(i),
-            location: [c.lat, c.lon] as [number, number],
-            size: i === activeRef.current ? ACTIVE_MARKER : BASE_MARKER,
-            color: (i === activeRef.current ? [0.4, 1, 0.6] : [1, 1, 1]) as [number, number, number],
-          }));
+      CITIES.map((c, i) => ({
+        id: markerId(i),
+        location: [c.lat, c.lon] as [number, number],
+        size: i === activeRef.current ? ACTIVE_MARKER : BASE_MARKER,
+        color: (i === activeRef.current ? [0.4, 1, 0.6] : [1, 1, 1]) as [number, number, number],
+      }));
 
     const build = () => {
       const w = host.clientWidth;
@@ -171,9 +168,9 @@ export default function WeatherGlobe({ variant = 'weather' }: { variant?: 'weath
         diffuse: 1.2,
         mapSamples: 16000,
         mapBrightness: 6,
-        baseColor: variant === 'footer' ? [0.08, 0.42, 0.82] : [0.3, 0.3, 0.3],
+        baseColor: [0.3, 0.3, 0.3],
         markerColor: [1, 1, 1],
-        glowColor: variant === 'footer' ? [0.04, 0.2, 0.5] : [0.12, 0.12, 0.12],
+        glowColor: [0.12, 0.12, 0.12],
         markers: markers(),
         markerElevation: 0.02,
       });
@@ -306,22 +303,10 @@ export default function WeatherGlobe({ variant = 'weather' }: { variant?: 'weath
       globe?.destroy();
       host.replaceChildren();
     };
-  }, [variant]);
+  }, []);
 
   const city = CITIES[active];
   const w = weather[city.name];
-
-  if (variant === 'footer') {
-    return (
-      <div className="relative h-full w-full overflow-hidden" aria-hidden="true">
-        <div
-          ref={hostRef}
-          className="absolute left-1/2 top-0 aspect-square -translate-x-1/2"
-          style={{ width: 'min(100vw, 1000px)' }}
-        />
-      </div>
-    );
-  }
 
   return (
     <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-10">
