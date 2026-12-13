@@ -11,6 +11,16 @@ const dayFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
+let hasLoggedUmamiIssue = false;
+
+function logUmamiIssue(message: string) {
+  if (hasLoggedUmamiIssue) return;
+  hasLoggedUmamiIssue = true;
+  // The static build log is the only place to diagnose failed Umami requests.
+  // Keep the public share URL and its access token out of logs.
+  console.warn(`[Insights] ${message}`);
+}
+
 async function getStats(
   origin: string,
   share: UmamiShare,
@@ -37,7 +47,10 @@ async function getStats(
       // this cache before rebuilding so the published numbers stay fresh.
       cache: 'force-cache',
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      logUmamiIssue(`The Umami stats endpoint returned HTTP ${response.status}.`);
+      return null;
+    }
 
     const stats = (await response.json()) as {
       visitors?: number | UmamiMetric;
@@ -54,10 +67,12 @@ async function getStats(
     const visitors = metric(stats.visitors, stats.comparison?.visitors);
     const pageviews = metric(stats.pageviews, stats.comparison?.pageviews);
     if (!visitors || !pageviews) {
+      logUmamiIssue('The Umami stats response did not contain visitor and pageview totals.');
       return null;
     }
     return { visitors, pageviews };
   } catch {
+    logUmamiIssue('The Umami stats endpoint could not be reached.');
     return null;
   }
 }
@@ -68,7 +83,10 @@ async function getShare(origin: string, slug: string): Promise<UmamiShare | null
       headers: { Accept: 'application/json' },
       cache: 'force-cache',
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      logUmamiIssue(`The Umami share endpoint returned HTTP ${response.status}.`);
+      return null;
+    }
 
     const share = (await response.json()) as Partial<UmamiShare>;
     if (
@@ -76,30 +94,42 @@ async function getShare(origin: string, slug: string): Promise<UmamiShare | null
       typeof share.token !== 'string' ||
       typeof share.shareType !== 'number'
     ) {
+      logUmamiIssue('The Umami share response was missing required fields.');
       return null;
     }
     return share as UmamiShare;
   } catch {
+    logUmamiIssue('The Umami share endpoint could not be reached.');
     return null;
   }
 }
 
 async function getTrafficData() {
   const shareUrl = process.env.UMAMI_SHARE_URL;
-  if (!shareUrl) return null;
+  if (!shareUrl) {
+    logUmamiIssue('UMAMI_SHARE_URL is not set for this build.');
+    return null;
+  }
 
   let parsedShareUrl: URL;
   try {
     parsedShareUrl = new URL(shareUrl);
   } catch {
+    logUmamiIssue('UMAMI_SHARE_URL is not a valid URL.');
     return null;
   }
-  if (parsedShareUrl.protocol !== 'https:') return null;
+  if (parsedShareUrl.protocol !== 'https:') {
+    logUmamiIssue('UMAMI_SHARE_URL must use HTTPS.');
+    return null;
+  }
 
   const pathParts = parsedShareUrl.pathname.split('/').filter(Boolean);
   const shareIndex = pathParts.indexOf('share');
   const slug = shareIndex >= 0 ? pathParts[shareIndex + 1] : undefined;
-  if (!slug) return null;
+  if (!slug) {
+    logUmamiIssue('UMAMI_SHARE_URL must contain a /share/{slug} path.');
+    return null;
+  }
 
   const origin = parsedShareUrl.origin;
   const share = await getShare(origin, slug);
