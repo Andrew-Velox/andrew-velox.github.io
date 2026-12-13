@@ -3,7 +3,7 @@ import Seigaiha from "../ui/Seigaiha";
 /*
   The koi pond's frame: water colour, wave pattern and whatever sits on top
   (the signature). It renders straight away with the page, while the living
-  pond (fish, water physics, chatter) loads once the page is idle and takes
+  pond (fish and water physics) loads once the page is idle and takes
   its place, same size, so nothing moves.
 */
 

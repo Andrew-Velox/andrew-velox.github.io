@@ -72,15 +72,6 @@ export const PATTERNS: Pattern[] = [
   },
 ];
 
-/** The legendary golden koi (an easter egg). */
-export const GOLDEN: Pattern = {
-  base: "#F4C64E",
-  fin: "#FCE7A6",
-  ray: "rgba(170, 120, 20, 0.35)",
-  spots: [],
-  shine: true,
-};
-
 /** A koi that climbed the waterfall (an easter egg). */
 export const DRAGON: Pattern = {
   base: "#EDB63F",
@@ -93,8 +84,6 @@ export const DRAGON: Pattern = {
   shine: true,
 };
 
-export const NAMES = ["Koko", "Goldie", "Sho", "Tama"];
-
 export const SEGMENTS = 14;
 export const TAU = Math.PI * 2;
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -103,7 +92,6 @@ export const rand = (a: number, b: number) => a + Math.random() * (b - a);
 type Blob = { at: number; off: number; r: number; stretch: number; color: string };
 
 export interface Koi {
-  name: string;
   /** Path points, head first. */
   spine: Point[];
   angle: number;
@@ -122,16 +110,8 @@ export interface Koi {
   spook: number;
   pattern: Pattern;
   blobs: Blob[];
-  /** The pellet it's heading for. */
-  target: unknown;
   eaten: number;
-  /** When it last ate, in ms, to spot a fish eating a lot quickly. */
-  meals: number[];
   dragon: boolean;
-  golden: boolean;
-  boops: number;
-  /** Earliest time (ms) it may speak again after reacting to something. */
-  quietUntil: number;
 }
 
 export function makeBlobs(pattern: Pattern): Blob[] {
@@ -156,7 +136,6 @@ export function makeKoi(width: number, height: number, index: number, pattern?: 
   const seg = len / (SEGMENTS - 1);
   const p = pattern ?? PATTERNS[index % PATTERNS.length];
   return {
-    name: NAMES[index % NAMES.length],
     spine: Array.from({ length: SEGMENTS }, (_, k) => ({ x: x - Math.cos(angle) * seg * k, y: y - Math.sin(angle) * seg * k })),
     angle,
     speed: 0.4,
@@ -171,13 +150,8 @@ export function makeKoi(width: number, height: number, index: number, pattern?: 
     spook: 0,
     pattern: p,
     blobs: makeBlobs(p),
-    target: null,
     eaten: 0,
-    meals: [],
     dragon: false,
-    golden: false,
-    boops: 0,
-    quietUntil: 0,
   };
 }
 

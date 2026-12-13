@@ -158,12 +158,6 @@ html.light .footer-glass {
   border-bottom: 1px dotted rgb(var(--line) / 0.22);
 }
 .pond-fade { animation: pond-fade 0.8s ease-out both; }
-.label {
-  color: rgb(var(--ink) / 0.62);
-  font-size: 0.7rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
 .branch-sway { transform-origin: 0 0; animation: branch-sway 7s ease-in-out infinite; }
 @keyframes pond-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes branch-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(1deg); } }

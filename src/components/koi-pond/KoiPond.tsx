@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useCallback, useEffect, useRef } from "react";
 import { FiRefreshCw } from "react-icons/fi";
 import { useSeason } from "../providers/SeasonProvider";
 import { SEASON_META, type Season } from "../../lib/season";
@@ -11,9 +10,8 @@ import { afterLoadIdle } from "../../lib/idle";
 import { POND_CLASS, POND_STYLE, PondWaves } from "./pond-shell";
 import SeasonParticles from "./season-particles";
 import { Water } from "./water";
-import { DRAGON, GOLDEN, SEGMENTS, TAU, drawKoi, makeBlobs, makeKoi, rand, type Koi } from "./koi-draw";
+import { DRAGON, TAU, drawKoi, makeBlobs, makeKoi, rand, type Koi } from "./koi-draw";
 import Branch from "./branch";
-import { LINES, PROTESTS, SCENES, line, reactTo, type LineKind } from "./koi-chatter";
 
 interface Food {
   x: number;
@@ -49,19 +47,6 @@ interface Floater {
   anchor?: { x: number; y: number };
 }
 
-interface Bubble {
-  koi: Koi;
-  text: string;
-  born: number;
-  life: number;
-  /** Where it's drawn now; it glides towards its spot rather than jumping. */
-  x?: number;
-  y?: number;
-  /** Chosen once, when it first appears: above (-1) or below (1) its fish, and a sideways nudge. */
-  side?: -1 | 1;
-  shift?: number;
-}
-
 interface Sparkle {
   x: number;
   y: number;
@@ -73,7 +58,6 @@ interface Sparkle {
 
 /** Pellets one fish must eat before it climbs the waterfall. */
 const DRAGON_MEALS = 12;
-const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 
 const angleDiff = (a: number, b: number) => {
   let d = a - b;
@@ -81,9 +65,6 @@ const angleDiff = (a: number, b: number) => {
   while (d < -Math.PI) d += TAU;
   return d;
 };
-const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
-
-let greeted = false;
 
 function seedFloaters(season: Season, width: number, height: number): Floater[] {
   const scale = Math.min(1, Math.max(0.7, width / 720));
@@ -215,41 +196,14 @@ function drawFloater(ctx: CanvasRenderingContext2D, f: Floater, dark: boolean, s
   ctx.restore();
 }
 
-function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-function wrap(ctx: CanvasRenderingContext2D, text: string, max: number) {
-  const lines: string[] = [];
-  let current = "";
-  for (const word of text.split(" ")) {
-    const next = current ? `${current} ${word}` : word;
-    if (ctx.measureText(next).width > max && current) {
-      lines.push(current);
-      current = word;
-    } else current = next;
-  }
-  if (current) lines.push(current);
-  return lines;
-}
-
 /**
- * A koi pond painted onto the top of the page. The fish swim, feed, chat and
- * squabble; the water ripples under clicks, food and wakes; the season
- * decides what floats on top. A few secrets are hidden in it too.
+ * A koi pond painted onto the top of the page. Fish swim and feed, water ripples
+ * under clicks and wakes, and the season decides what floats on top.
  */
-export default function KoiPond({ children, facts = [] }: { children?: React.ReactNode; facts?: string[] }) {
+export default function KoiPond({ children }: { children?: React.ReactNode }) {
   const { season, actual, cycle } = useSeason();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [fed, setFed] = useState(false);
-  const factsRef = useRef(facts);
-  factsRef.current = facts;
 
   const sim = useRef({
     width: 0,
@@ -259,29 +213,15 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
     ripples: [] as Ripple[],
     floaters: [] as Floater[],
     sparkles: [] as Sparkle[],
-    bubbles: [] as Bubble[],
-    queue: [] as { at: number; koi: Koi; text: string; life?: number; tag?: string }[],
     water: null as Water | null,
     pointer: { x: 0, y: 0, speed: 0, down: false, dragged: false, startX: 0, startY: 0 },
     nextSurface: 0,
     now: 0,
-    startedAt: 0,
-    lastFed: 0,
-    nextIdle: 0,
-    nudged: false,
-    promisedSecret: false,
-    protested: false,
-    lastProtest: 0,
-    lastSteal: 0,
-    lastBump: 0,
     dragonDone: false,
-    goldenDone: false,
-    partyUntil: 0,
     /** Set when frames run slow: the pond switches to a lighter mode. */
     lowPower: false,
     season: null as Season | null,
     draw: null as null | (() => void),
-    actions: null as null | { golden: () => void; hire: () => void },
   });
 
   // Reseed what floats on the water whenever the season changes.
@@ -301,22 +241,9 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
     if (!container || !canvas || !ctx) return;
     const s = sim.current;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const font = getComputedStyle(document.body).fontFamily;
     const water = new Water(5);
     s.water = water;
     let dpr = 1;
-
-    if (!greeted) {
-      greeted = true;
-      console.log(
-        "%cpsst… the koi have secrets. Try ↑↑↓↓←→←→BA in the page, or type “hire”.",
-        "font: 13px monospace; color: #C43E26",
-      );
-    }
-
-    const say = (koi: Koi, text: string, delay = 0, life?: number, tag?: string) =>
-      s.queue.push({ at: s.now + delay, koi, text, life, tag });
-    const others = (koi: Koi) => s.koi.filter((k) => k !== koi);
 
     const burst = (x: number, y: number, count: number) => {
       for (let i = 0; i < count; i++) {
@@ -339,10 +266,7 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
       if (changed) {
         const count = rect.width < 480 ? 3 : 4;
         s.koi = Array.from({ length: count }, (_, i) => makeKoi(rect.width, rect.height, i));
-        s.goldenDone = false;
         s.dragonDone = false;
-        s.bubbles = [];
-        s.queue = [];
         if (s.season) s.floaters = seedFloaters(s.season, rect.width, rect.height);
       }
     };
@@ -358,169 +282,23 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
       burst(koi.spine[0].x, koi.spine[0].y, 26);
       water.disturb(koi.spine[0].x, koi.spine[0].y, 22, 9);
       sound.sparkle();
-      say(koi, LINES.dragon[0], 300);
-      say(koi, LINES.dragon[1], 2800);
     };
 
-    s.actions = {
-      golden() {
-        if (s.goldenDone || !s.width) return;
-        s.goldenDone = true;
-        const kin = makeKoi(s.width, s.height, 0, GOLDEN);
-        kin.name = "Kin";
-        kin.golden = true;
-        kin.angle = 0;
-        const seg = kin.len / (SEGMENTS - 1);
-        kin.spine = kin.spine.map((_, k) => ({ x: -10 - seg * k, y: s.height * 0.5 }));
-        kin.spook = 0.8;
-        s.koi.push(kin);
-        sound.sparkle();
-        say(kin, line("golden", kin.name), 900);
-      },
-      hire() {
-        s.partyUntil = s.now + 3500;
-        const chants = [...LINES.hire].sort(() => Math.random() - 0.5);
-        // Staggered, short-lived bubbles, so the chant reads as a chant, not a pile-up.
-        s.koi.forEach((k, i) => say(k, chants[i % chants.length], i * 900, 1900));
-        for (const k of s.koi) burst(k.spine[0].x, k.spine[0].y, 6);
-        sound.sparkle();
-      },
-    };
-
-    const eat = (koi: Koi, pellet: Food, now: number) => {
+    const eat = (koi: Koi, pellet: Food) => {
       const index = s.food.indexOf(pellet);
       if (index < 0) return; // another fish got it first this frame
       s.food.splice(index, 1);
       s.ripples.push({ x: pellet.x, y: pellet.y, r: 2, max: 12, life: 0.9 });
       water.disturb(pellet.x, pellet.y, 6, 2.2);
       sound.gulp();
-      s.lastFed = now;
       koi.eaten++;
-      koi.meals = [...koi.meals.filter((t) => now - t < 10000), now];
-
-      const victim = others(koi).find(
-        (o) => o.target === pellet && Math.hypot(o.spine[0].x - pellet.x, o.spine[0].y - pellet.y) < 90,
-      );
-      if (s.protested) {
-        s.protested = false;
-        // Fed at last: the strike is called off mid-chant.
-        s.queue = s.queue.filter((q) => q.tag !== "protest");
-        s.nextIdle = now + 9000;
-        say(koi, line("relief", koi.name));
-        koi.quietUntil = now + 6000;
-      } else if (victim && now - s.lastSteal > 5000) {
-        s.lastSteal = now;
-        say(victim, line("stolenFrom", victim.name, koi.name));
-        say(koi, line("thief", koi.name, victim.name), 1600);
-        victim.quietUntil = koi.quietUntil = now + 5000;
-      } else if (koi.eaten >= DRAGON_MEALS && !s.dragonDone && !koi.golden) {
-        dragonize(koi);
-      } else if (koi.meals.length >= 5 && koi.quietUntil < now) {
-        say(koi, line("full", koi.name));
-        koi.quietUntil = now + 9000;
-      } else if (s.promisedSecret) {
-        s.promisedSecret = false;
-        say(koi, line("secret", koi.name), 500);
-        koi.quietUntil = now + 6000;
-      } else if (Math.random() < 0.25 && koi.quietUntil < now) {
-        say(koi, line("eat", koi.name));
-        koi.quietUntil = now + 6000;
-      }
-    };
-
-    // Time to read a line before the next one is spoken.
-    const beat = (text: string) => 1500 + text.length * 45;
-
-    /** Play a little scene: each line goes to its fish, a beat after the last. Returns its length in ms. */
-    const play = (scene: string[], facts: string[], tag?: string) => {
-      const cast = [...s.koi].sort(() => Math.random() - 0.5);
-      const roles: Record<string, Koi> = { a: cast[0], b: cast[1] ?? cast[0], c: cast[2] ?? cast[0] };
-      const fill = (text: string) =>
-        text
-          .replace("{a}", roles.a.name)
-          .replace("{b}", roles.b.name)
-          .replace("{c}", roles.c.name)
-          .replace("{fact}", facts.length ? pick(facts) : "");
-      let delay = 0;
-      for (const entry of scene) {
-        const text = fill(entry.slice(3));
-        say(roles[entry[0]], text, delay, undefined, tag);
-        delay += beat(text);
-      }
-      return delay;
-    };
-
-    const fits = (scene: string[], facts: string[]) =>
-      (s.koi.length >= 3 || !scene.some((l) => l.startsWith("c:") || l.includes("{c}"))) &&
-      (facts.length > 0 || !scene.some((l) => l.includes("{fact}")));
-
-    /** A fact about the owner, a sarcastic roast, sometimes a comeback and a last word. */
-    const factChat = (facts: string[]) => {
-      const [a, b, c] = [...s.koi].sort(() => Math.random() - 0.5);
-      const fact = pick(facts);
-      let delay = 0;
-      say(a, fact, delay);
-      delay += beat(fact);
-      const roast = reactTo(fact, b.name, a.name);
-      say(b, roast, delay);
-      delay += beat(roast);
-      if (c && Math.random() < 0.7) {
-        const back = line("comeback", c.name, b.name);
-        say(c, back, delay);
-        delay += beat(back);
-        if (Math.random() < 0.5) {
-          const last = line("lastWord", b.name, c.name);
-          say(b, last, delay);
-          delay += beat(last);
-        }
-      }
-      return delay;
-    };
-
-    const chatter = (now: number) => {
-      if (now < s.nextIdle || s.queue.length || s.bubbles.length || !s.koi.length) return;
-      const speaker = pick(s.koi);
-      const sinceFed = now - (s.lastFed || s.startedAt);
-      let length = 0;
-
-      if (!s.lastFed && !s.nudged) {
-        s.nudged = true;
-        say(speaker, line("firstNudge", speaker.name));
-      } else if (sinceFed > 60000 && now - s.lastProtest > 120000 && s.koi.length >= 2) {
-        // A whole minute without food: the pond goes on strike.
-        s.lastProtest = now;
-        s.protested = true;
-        length = play(pick(PROTESTS), [], "protest");
-      } else if (sinceFed > 40000 && Math.random() < 0.35) {
-        const text = line("hungry", speaker.name);
-        if (text.includes("secret")) s.promisedSecret = true;
-        say(speaker, text);
-      } else {
-        const facts = factsRef.current;
-        const r = Math.random();
-        const scenes = SCENES.filter((scene) => fits(scene, facts));
-        if (r < 0.2 && s.koi.length >= 2 && scenes.length) {
-          length = play(pick(scenes), facts);
-        } else if (r < 0.36 && facts.length && s.koi.length >= 2) {
-          length = factChat(facts);
-        } else if (r < 0.7) {
-          say(speaker, line("idle", speaker.name));
-        } else if (r < 0.92) {
-          const mood: LineKind = !document.documentElement.classList.contains("light") ? "night" : (s.season ?? "spring");
-          say(speaker, line(mood, speaker.name));
-        } else {
-          say(speaker, line("secret", speaker.name));
-        }
-      }
-      s.nextIdle = now + length + rand(20000, 32000);
+      if (koi.eaten >= DRAGON_MEALS && !s.dragonDone) dragonize(koi);
     };
 
     const update = (dt: number, now: number) => {
       s.now = now;
       const { width: W, height: H, pointer } = s;
       const winter = s.season === "winter";
-      const party = now < s.partyUntil;
-
       water.step();
       if (dt > 1.6) water.step();
       // The odd drop keeps the surface faintly alive.
@@ -533,7 +311,7 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
           koi.turn = rand(-0.022, 0.022);
           koi.turnTimer = rand(50, 160);
         }
-        let steer = party ? 0.05 : koi.turn;
+        let steer = koi.turn;
         let seeking = false;
 
         // Keep to the pond.
@@ -550,11 +328,6 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
           const dy = head.y - other.spine[0].y;
           const d = Math.hypot(dx, dy);
           if (d < koi.len * 0.7 && d > 0) steer += angleDiff(Math.atan2(dy, dx), koi.angle) * 0.02;
-          if (d < koi.len * 0.3 && now - s.lastBump > 12000 && koi.quietUntil < now) {
-            s.lastBump = now;
-            koi.quietUntil = now + 5000;
-            say(koi, line("bump", koi.name, other.name));
-          }
         }
 
         // Race to the nearest food.
@@ -567,12 +340,10 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
             nearestD = d;
           }
         }
-        koi.target = null;
         if (nearest && nearestD < 320) {
           seeking = true;
-          koi.target = nearest;
           steer += angleDiff(Math.atan2(nearest.y - head.y, nearest.x - head.x), koi.angle) * 0.09;
-          if (nearestD < koi.len * 0.16 + 4) eat(koi, nearest, now);
+          if (nearestD < koi.len * 0.16 + 4) eat(koi, nearest);
         }
 
         // Hovering leaves them in peace; dragging a finger or the mouse
@@ -581,10 +352,6 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
           const d = Math.hypot(head.x - pointer.x, head.y - pointer.y);
           if (d < 90) {
             steer += angleDiff(Math.atan2(head.y - pointer.y, head.x - pointer.x), koi.angle) * 0.18;
-            if (koi.spook < 0.5 && koi.quietUntil < now && Math.random() < 0.4) {
-              koi.quietUntil = now + 7000;
-              say(koi, line("spooked", koi.name));
-            }
             koi.spook = 1;
           }
         }
@@ -595,15 +362,14 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
           koi.bursting = !koi.bursting;
           koi.glideTimer = koi.bursting ? rand(35, 80) : rand(60, 170);
         }
-        const urgent = seeking || koi.spook > 0.3 || party;
+        const urgent = seeking || koi.spook > 0.3;
         const thrustTarget = urgent ? 1 : koi.bursting ? 0.85 : 0.2;
         koi.thrust += (thrustTarget - koi.thrust) * 0.05 * dt;
 
         steer = Math.max(-0.09, Math.min(0.09, steer));
         koi.angle += steer * dt;
         koi.spook *= Math.pow(0.97, dt);
-        const target =
-          koi.base * (0.55 + 0.6 * koi.thrust) * (winter ? 0.55 : 1) * (1 + koi.spook * 2.2 + (seeking ? 0.8 : 0) + (party ? 1 : 0));
+        const target = koi.base * (0.55 + 0.6 * koi.thrust) * (winter ? 0.55 : 1) * (1 + koi.spook * 2.2 + (seeking ? 0.8 : 0));
         koi.speed += (target - koi.speed) * 0.05 * dt;
         koi.beat += (0.07 + koi.speed * 0.17) * (0.35 + 0.65 * koi.thrust) * dt;
 
@@ -643,7 +409,7 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
           }
         }
 
-        if ((koi.dragon || koi.golden) && Math.random() < 0.25 * dt) {
+        if (koi.dragon && Math.random() < 0.25 * dt) {
           const p = koi.spine[Math.floor(rand(0, koi.spine.length))];
           s.sparkles.push({ x: p.x + rand(-4, 4), y: p.y + rand(-4, 4), vx: rand(-0.2, 0.2), vy: rand(-0.4, -0.1), life: 1 });
         }
@@ -719,110 +485,7 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
       }
       s.sparkles = s.sparkles.filter((p) => p.life > 0);
 
-      // Speech: start queued lines, retire old bubbles.
-      const due = s.queue.filter((q) => q.at <= now);
-      if (due.length) {
-        s.queue = s.queue.filter((q) => q.at > now);
-        for (const q of due) {
-          if (!s.koi.includes(q.koi)) continue;
-          const life = q.life ?? 2400 + q.text.length * 45;
-          const own = s.bubbles.find((b) => b.koi === q.koi);
-          if (own) {
-            // Same fish talking again: reuse its bubble where it already is.
-            Object.assign(own, { text: q.text, born: now, life });
-          } else {
-            s.bubbles.push({ koi: q.koi, text: q.text, born: now, life });
-          }
-        }
-        // At most two bubbles at a time: the oldest bows out with a fade.
-        const showing = s.bubbles.filter((b) => b.life - (now - b.born) > 260);
-        for (const b of showing.slice(0, Math.max(0, showing.length - 2))) b.life = now - b.born + 260;
-      }
-      s.bubbles = s.bubbles.filter((b) => now - b.born < b.life);
-      chatter(now);
-
       pointer.speed *= Math.pow(0.85, dt);
-    };
-
-    const drawBubbles = (dark: boolean) => {
-      if (!s.bubbles.length) return;
-      const css = getComputedStyle(container);
-      const paper = css.getPropertyValue("--paper").trim().split(/\s+/).join(",");
-      const ink = css.getPropertyValue("--ink").trim().split(/\s+/).join(",");
-      ctx.font = `500 11px ${font}`;
-      ctx.textBaseline = "top";
-      const overlaps = (a: DOMRect, b: DOMRect) =>
-        a.x < b.x + b.width + 4 && a.x + a.width + 4 > b.x && a.y < b.y + b.height + 4 && a.y + a.height + 4 > b.y;
-      const drawn: DOMRect[] = [];
-      for (const b of s.bubbles) {
-        const age = s.now - b.born;
-        const left = b.life - age;
-        if (left <= 0) continue;
-        const lines = wrap(ctx, b.text, 150);
-        const tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
-        const pad = 7;
-        const bw = tw + pad * 2;
-        const bh = lines.length * 14 + pad * 2 - 2;
-        const head = b.koi.spine[0];
-        const clampX = (x: number) => Math.max(4, Math.min(s.width - bw - 4, x));
-        const spot = (side: -1 | 1, shift: number) => {
-          const y = side < 0 ? head.y - 16 - bh : head.y + 16;
-          return new DOMRect(clampX(head.x - bw / 2 + shift), Math.max(4, Math.min(s.height - bh - 4, y)), bw, bh);
-        };
-
-        // Pick a spot once, when the bubble first appears: above the fish if
-        // there's room and it's clear of other bubbles, otherwise below, and
-        // failing that nudged sideways. After that it keeps its spot.
-        if (b.side === undefined) {
-          const options: [-1 | 1, number][] = [[-1, 0], [1, 0], [-1, bw * 0.7], [-1, -bw * 0.7], [1, bw * 0.7], [1, -bw * 0.7]];
-          const roomAbove = head.y - 16 - bh >= 4;
-          const choice =
-            options.find(([side, shift]) => (side > 0 || roomAbove) && !drawn.some((d) => overlaps(d, spot(side, shift)))) ??
-            ([roomAbove ? -1 : 1, 0] as [-1 | 1, number]);
-          [b.side, b.shift] = choice;
-        }
-        const target = spot(b.side, b.shift ?? 0);
-        // Glide after the fish instead of snapping to it every frame.
-        b.x = b.x === undefined ? target.x : b.x + (target.x - b.x) * 0.18;
-        b.y = b.y === undefined ? target.y : b.y + (target.y - b.y) * 0.18;
-        const bx = b.x;
-        const by = b.y;
-        drawn.push(new DOMRect(bx, by, bw, bh));
-
-        // Pop in with a little overshoot; drift up and fade on the way out.
-        const t = Math.min(1, age / 240);
-        const pop = 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
-        const fade = Math.min(1, left / 260);
-        const alpha = Math.min(1, age / 120, fade);
-        const lift = (1 - fade) * 5;
-        const above = b.side < 0;
-        const anchorY = above ? by + bh : by;
-
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.translate(bx + bw / 2, anchorY - lift);
-        ctx.scale(0.8 + 0.2 * pop, 0.8 + 0.2 * pop);
-        ctx.translate(-(bx + bw / 2), -anchorY);
-        ctx.beginPath();
-        roundedRect(ctx, bx, by, bw, bh, 7);
-        // A little tail pointing at the speaker
-        const tx = Math.max(bx + 8, Math.min(bx + bw - 8, head.x));
-        ctx.moveTo(tx - 4, anchorY);
-        ctx.lineTo(tx + Math.max(-6, Math.min(6, (head.x - tx) * 0.4)), anchorY + (above ? 6 : -6));
-        ctx.lineTo(tx + 4, anchorY);
-        ctx.fillStyle = `rgba(${paper}, 0.96)`;
-        ctx.shadowColor = dark ? "rgba(0,0,0,0.4)" : "rgba(20,40,40,0.18)";
-        ctx.shadowBlur = 6 * dpr;
-        ctx.shadowOffsetY = 1.5 * dpr;
-        ctx.fill();
-        ctx.shadowColor = "transparent";
-        ctx.strokeStyle = `rgba(${ink}, 0.12)`;
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
-        ctx.fillStyle = `rgb(${ink})`;
-        lines.forEach((l, i) => ctx.fillText(l, bx + pad, by + pad + i * 14));
-        ctx.restore();
-      }
     };
 
     const draw = () => {
@@ -876,14 +539,11 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
       }
       ctx.globalAlpha = 1;
 
-      drawBubbles(dark);
     };
     s.draw = draw;
 
     resize();
-    s.startedAt = performance.now();
-    s.now = s.startedAt;
-    s.nextIdle = s.startedAt + 6500;
+    s.now = performance.now();
     draw();
 
     const observer = new ResizeObserver(() => {
@@ -947,33 +607,7 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
       cancelStart();
       visibility.disconnect();
       s.draw = null;
-      s.actions = null;
     };
-  }, []);
-
-  // Secret codes, typed anywhere on the page.
-  useEffect(() => {
-    let keys: string[] = [];
-    let typed = "";
-    const onKey = (event: KeyboardEvent) => {
-      const el = event.target as HTMLElement | null;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-      keys = [...keys, key].slice(-KONAMI.length);
-      if (keys.join() === KONAMI.join()) {
-        keys = [];
-        sim.current.actions?.golden();
-      }
-      if (key.length === 1) {
-        typed = (typed + key).slice(-4);
-        if (typed === "hire") {
-          typed = "";
-          sim.current.actions?.hire();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const toLocal = (clientX: number, clientY: number) => {
@@ -1011,9 +645,7 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
     s.food = s.food.slice(-12);
     s.ripples.push({ x, y, r: 2, max: 24, life: 1 });
     s.water?.disturb(x, y, 10, 6);
-    s.lastFed = s.now;
     sound.plop();
-    setFed(true);
   }, []);
 
   // A click on a fish boops it; a click on the water drops food. The end of a
@@ -1028,17 +660,13 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
     }
 
     const booped = s.koi.find((k) =>
-      k.spine.slice(0, Math.round(SEGMENTS * 0.8)).some((p) => Math.hypot(p.x - x, p.y - y) < k.len * 0.13 + 6),
+      k.spine.slice(0, Math.round(k.spine.length * 0.8)).some((p) => Math.hypot(p.x - x, p.y - y) < k.len * 0.13 + 6),
     );
     if (booped) {
-      booped.boops++;
       booped.spook = 0.6;
       sound.boop();
       s.ripples.push({ x, y, r: 2, max: 10, life: 0.7 });
       s.water?.disturb(x, y, 5, 2);
-      const text = booped.boops === 5 ? line("boopLove", booped.name) : line("boop", booped.name);
-      s.queue.push({ at: s.now, koi: booped, text });
-      booped.quietUntil = s.now + 4000;
       return;
     }
 
@@ -1071,28 +699,12 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
       style={POND_STYLE}
     >
       <p className="sr-only">
-        A koi pond in {meta?.label.toLowerCase() ?? "season"}. Click the water to feed the fish, or click a fish to say
-        hello.
+        A koi pond in {meta?.label.toLowerCase() ?? "season"}. Click or tap the water to feed the koi, or drag through it to move the water.
       </p>
       <PondWaves />
       <canvas ref={canvasRef} className="pond-fade absolute inset-0 h-full w-full" aria-hidden="true" />
       <Branch season={season} />
       <SeasonParticles />
-
-      <AnimatePresence>
-        {!fed && (
-          <motion.span
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, y: 4 }}
-            transition={{ delay: 1.5 }}
-            className="label pointer-events-none absolute bottom-2.5 right-[8.75rem] !text-[0.6rem] !normal-case !tracking-[0.08em] min-[1100px]:hidden"
-          >
-            <span className="sm:hidden">tap to feed</span>
-            <span className="hidden sm:inline">click the water to feed the koi</span>
-          </motion.span>
-        )}
-      </AnimatePresence>
 
       {meta && (
         <button
