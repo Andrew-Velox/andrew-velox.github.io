@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react';
+import { Activity, Star } from 'lucide-react';
 import { getGithubSummary } from '../lib/github';
 import ContributionSkyline from './ui/contribution-skyline';
 import RecentActivity from './RecentActivity';
@@ -21,6 +21,10 @@ export default async function GithubActivity({ user }: { user: string }) {
 
   return (
     <div>
+      <div className="mb-5 sm:mb-6">
+        <PanelHeading icon={Activity}>GitHub Activity</PanelHeading>
+      </div>
+
       {contributionDays.length > 0 && (
         <ContributionSkyline
           title="Contributions"
