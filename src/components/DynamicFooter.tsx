@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { FooterLink } from './FooterLink';
+import SakuraTree from './SakuraTree';
 import DitherGlobe from './DitherGlobe';
 
 const GitHubIcon = () => (
@@ -127,22 +128,42 @@ export default function DynamicFooter() {
         </div>
       </footer>
 
-      <div className="footer-glass fixed bottom-0 left-0 right-0 z-[60] flex h-14 w-full items-center justify-between gap-2 overflow-hidden border-t border-white/20 bg-white/5 px-3 text-sm text-white backdrop-blur-md sm:h-16 sm:gap-4 sm:px-8">
-        <div className="shrink-0 truncate text-[11px] opacity-80 sm:text-sm">
-          © {new Date().getFullYear()} Mohabbat
-        </div>
-
+      <div className="fixed bottom-0 left-0 right-0 z-[60]">
         <img
-          src="https://count.getloli.com/@mohabbat-portfolio?name=mohabbat-portfolio&theme=booru-lewd&padding=4&offset=0&align=center&scale=1&pixelated=1&darkmode=0"
-          alt="Visitor count"
+          src="/images/mascots/pixel-cat.webp"
+          alt="Sitting cat"
+          className="pointer-events-none absolute bottom-full left-4 z-20 -mb-3.5 h-20 w-auto select-none drop-shadow-sm sm:left-8 sm:-mb-5 sm:h-32"
           loading="lazy"
-          className="h-8 w-auto shrink-0 object-contain sm:h-12"
+        />
+        <SakuraTree
+          interactive={false}
+          className="pointer-events-none absolute bottom-full left-0 z-10 hidden h-40 w-[calc(200%_-_288px)] overflow-hidden sm:block lg:h-48 lg:w-[calc(200%_-_360px)]"
+          style={{ marginBottom: '-4px' }}
+        />
+        <img
+          src="/images/mascots/sleepy-cat.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-full right-[61px] z-20 -mb-3.5 hidden w-32 select-none sm:block lg:right-[97px]"
         />
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-          {socialLinks.map((link) => (
-            <FooterLink key={link.label} {...link} />
-          ))}
+        <div className="footer-glass relative flex h-14 w-full items-center justify-between gap-2 overflow-hidden border-t border-white/20 bg-white/5 px-3 text-sm text-white backdrop-blur-md sm:h-16 sm:gap-4 sm:px-8">
+          <div className="shrink-0 truncate text-[11px] opacity-80 sm:text-sm">
+            © {new Date().getFullYear()} Mohabbat
+          </div>
+
+          <img
+            src="https://count.getloli.com/@mohabbat-portfolio?name=mohabbat-portfolio&theme=booru-lewd&padding=4&offset=0&align=center&scale=1&pixelated=1&darkmode=0"
+            alt="Visitor count"
+            loading="lazy"
+            className="h-8 w-auto shrink-0 object-contain sm:h-12"
+          />
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+            {socialLinks.map((link) => (
+              <FooterLink key={link.label} {...link} />
+            ))}
+          </div>
         </div>
       </div>
     </>
