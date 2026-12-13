@@ -10,7 +10,7 @@ import { afterLoadIdle } from "../../lib/idle";
 import { POND_CLASS, POND_STYLE, PondWaves } from "./pond-shell";
 import SeasonParticles from "./season-particles";
 import { Water } from "./water";
-import { DRAGON, TAU, drawKoi, makeBlobs, makeKoi, rand, type Koi } from "./koi-draw";
+import { DRAGON, SEGMENTS, TAU, drawKoi, makeBlobs, makeKoi, rand, type Koi } from "./koi-draw";
 import Branch from "./branch";
 
 interface Food {
