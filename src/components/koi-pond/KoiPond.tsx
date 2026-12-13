@@ -746,7 +746,7 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
 
     const drawBubbles = (dark: boolean) => {
       if (!s.bubbles.length) return;
-      const css = getComputedStyle(document.documentElement);
+      const css = getComputedStyle(container);
       const paper = css.getPropertyValue("--paper").trim().split(/\s+/).join(",");
       const ink = css.getPropertyValue("--ink").trim().split(/\s+/).join(",");
       ctx.font = `500 11px ${font}`;
@@ -1101,7 +1101,8 @@ export default function KoiPond({ children, facts = [] }: { children?: React.Rea
             e.stopPropagation();
             cycle();
           }}
-          className="group/season absolute bottom-2 right-3 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/50 py-1 pl-2 pr-2.5 text-[0.7rem] text-white/75 backdrop-blur-sm transition-colors hover:text-white sm:right-4"
+          onPointerDown={(e) => e.stopPropagation()}
+          className="group/season absolute bottom-2 right-3 z-20 flex items-center gap-1.5 rounded-full border border-white/30 bg-black/75 py-1 pl-2 pr-2.5 text-[0.7rem] font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/90 sm:right-4"
           title="The pond follows today's season. Click (or press S) to preview the others."
           aria-keyshortcuts="s"
           aria-label={`Season: ${meta.label}. Click to preview the next season.`}
