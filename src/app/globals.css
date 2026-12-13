@@ -141,13 +141,34 @@ html.light .footer-glass {
   }
 }
 
-/* Interactive koi banner water, kept in its own pond palette in both themes. */
-.koi-banner {
-  background-color: #0b1b1b;
+/* Interactive koi pond adapted from im-shadowpool/my-portfolio. */
+.koi-pond {
+  --water: 17 29 27;
+  --line: 237 234 227;
+  --paper: 19 19 17;
+  --ink: 237 234 227;
+  --matcha: 110 196 142;
   background-image:
-    radial-gradient(ellipse at 18% 12%, rgb(48 103 89 / 30%), transparent 42%),
-    radial-gradient(ellipse at 84% 76%, rgb(19 73 66 / 38%), transparent 46%),
+    radial-gradient(ellipse at 18% 12%, rgb(48 103 89 / 24%), transparent 42%),
+    radial-gradient(ellipse at 84% 76%, rgb(19 73 66 / 28%), transparent 46%),
     linear-gradient(145deg, #102321 0%, #0b181a 50%, #0b2020 100%);
+}
+.dots-b {
+  border-top: 1px dotted rgb(var(--line) / 0.22);
+  border-bottom: 1px dotted rgb(var(--line) / 0.22);
+}
+.pond-fade { animation: pond-fade 0.8s ease-out both; }
+.label {
+  color: rgb(var(--ink) / 0.62);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.branch-sway { transform-origin: 0 0; animation: branch-sway 7s ease-in-out infinite; }
+@keyframes pond-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes branch-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(1deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pond-fade, .branch-sway { animation: none; }
 }
 
 /* Music seek bar (notch player). Colours are written pre-flip like the rest of the notch: black fill on a light track. */
