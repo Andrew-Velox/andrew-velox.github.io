@@ -141,15 +141,13 @@ html.light .footer-glass {
   }
 }
 
-/* Profile banner: one image per theme (the element is re-flipped via .keep-colors so the colours stay true in light mode) */
-.profile-banner {
-  background-image: var(--banner-dark);
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-position: center;
-}
-html.light .profile-banner {
-  background-image: var(--banner-light);
+/* Interactive koi banner water, kept in its own pond palette in both themes. */
+.koi-banner {
+  background-color: #0b1b1b;
+  background-image:
+    radial-gradient(ellipse at 18% 12%, rgb(48 103 89 / 30%), transparent 42%),
+    radial-gradient(ellipse at 84% 76%, rgb(19 73 66 / 38%), transparent 46%),
+    linear-gradient(145deg, #102321 0%, #0b181a 50%, #0b2020 100%);
 }
 
 /* Music seek bar (notch player). Colours are written pre-flip like the rest of the notch: black fill on a light track. */
