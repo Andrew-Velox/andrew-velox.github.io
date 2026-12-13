@@ -10,8 +10,8 @@ export default function PanelHeading({
 }) {
   return (
     <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-      <Icon className="h-4 w-4 text-white/80" aria-hidden />
-      <h3 className="text-sm font-semibold text-white">{children}</h3>
+      <Icon className="h-5 w-5 text-white/80" aria-hidden />
+      <h3 className="font-serif text-xl italic text-white sm:text-2xl">{children}</h3>
     </div>
   );
 }

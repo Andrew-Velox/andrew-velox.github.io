@@ -17,19 +17,26 @@ import Link from 'next/link';
 import ProfileCard from '../components/ProfileCard';
 import GithubActivity from '../components/GithubActivity';
 import ProjectsCarousel from '../components/ProjectsCarousel';
-import { Download, Globe, Mail } from 'lucide-react';
+import { Briefcase, Download, GitMerge, Globe, Layers, Mail, Sparkles, Trophy } from 'lucide-react';
 import AchievementsTimeline from '../components/AchievementsTimeline';
 import WeatherGlobe from '../components/WeatherGlobe';
 import { projects } from '../data/projects';
 import ActivitiesTimeline from '../components/AchievementsTimeline';
+import TrafficInsights from '../components/TrafficInsights';
 
 const GITHUB_USER = 'Andrew-Velox';
 
-function SectionHeading({ children }: { children: string }) {
+function SectionHeading({
+  icon: Icon,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  children: string;
+}) {
   return (
-    <div className="flex items-center gap-4">
-      <h2 className="text-2xl sm:text-3xl font-semibold text-white">{children}</h2>
-      <div className="flex-1 border-t border-dashed border-white/20" />
+    <div className="flex items-center gap-3 border-b border-white/15 pb-3">
+      <Icon className="h-6 w-6 shrink-0 text-white/80" aria-hidden />
+      <h2 className="font-serif text-2xl italic text-white sm:text-3xl">{children}</h2>
     </div>
   );
 }
@@ -127,9 +134,9 @@ const contributions = [
 
 export default function NewHome() {
   return (
-    <main className="self-start w-full max-w-6xl max-xl:max-w-none mx-auto px-0 xl:px-3 pt-0 pb-0 relative z-20 transition-[padding] duration-500 ease-out">
+    <main className="self-start w-full max-w-6xl max-xl:max-w-none mx-auto px-0 xl:px-3 pt-15 pb-0 relative z-20 transition-[padding] duration-500 ease-out">
       <ProfileCard
-        banner="/images/backgrounds/fish.webp"
+        banner="/images/backgrounds/purple-stars.webp"
         // bannerLight="/images/backgrounds/saku.webp" // a separate light-mode banner; for now both themes use `banner`
         bio="I’m Mohabbat. I’m currently pursuing my BSc in Computer Science and Engineering at Green University of Bangladesh."
       >
@@ -154,7 +161,7 @@ export default function NewHome() {
         </div>
 
         <section id="experience" className="mt-8 scroll-mt-16">
-          <SectionHeading>Experience</SectionHeading>
+          <SectionHeading icon={Briefcase}>Experience</SectionHeading>
           <div className="mt-5 space-y-10">
             {experience.map((e, i) => (
               <article key={i}>
@@ -226,7 +233,7 @@ export default function NewHome() {
         </section>
 
         <section id="open-source" className="mt-8 scroll-mt-16">
-          <SectionHeading>Open Source Contributions</SectionHeading>
+          <SectionHeading icon={GitMerge}>Open Source Contributions</SectionHeading>
           <div className="mt-4 divide-y divide-dotted divide-white/20">
             {contributions.map((c) => (
               <a
@@ -254,14 +261,14 @@ export default function NewHome() {
         </section>
 
         <section id="projects" className="mt-8 scroll-mt-16">
-          <SectionHeading>Projects</SectionHeading>
+          <SectionHeading icon={Layers}>Projects</SectionHeading>
           <div className="mt-4">
             <ProjectsCarousel projects={projects} />
           </div>
         </section>
 
         <section id="skills" className="mt-8 scroll-mt-16">
-          <SectionHeading>Skills</SectionHeading>
+          <SectionHeading icon={Sparkles}>Skills</SectionHeading>
           <div className="mt-4 divide-y divide-dotted divide-white/20">
             {skillGroups.map((g) => (
               <div key={g.title} className="py-5 first:pt-2 last:pb-0 sm:flex sm:items-start sm:gap-6">
@@ -289,7 +296,7 @@ export default function NewHome() {
         </section>
 
         <section id="activities" className="mt-8 scroll-mt-16">
-          <SectionHeading>Activities</SectionHeading>
+          <SectionHeading icon={Trophy}>Activities</SectionHeading>
           <ActivitiesTimeline />
         </section>
 
@@ -300,6 +307,8 @@ export default function NewHome() {
             <GithubActivity user={GITHUB_USER} />
           </div>
         </section>
+
+        <TrafficInsights />
 
         {/* Purely decorative: a cobe globe with live weather for a few cities */}
         {/* <section id="world" className="mt-12 scroll-mt-16 border-t border-white/20 pt-10">

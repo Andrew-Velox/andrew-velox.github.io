@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import { Activity, Check, ChevronDown } from 'lucide-react';
 import type { ContributionDay, ContributionRange } from '../lib/github';
 
 const LEVEL_COLORS = ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'];
@@ -92,12 +92,11 @@ export default function ContributionHeatmap({
       {/* Header: eyebrow, title + subtitle on the left,  TOTAL | STREAK on the right */}
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>
-          <p className="flex items-center gap-3 font-mono text-[11px] sm:text-xs uppercase tracking-[0.25em] text-white/70">
-            <span aria-hidden className="h-px w-10 bg-white/40" />
-            Activity
-          </p>
-          <h2 className="mt-4 text-3xl sm:text-4xl font-bold tracking-tight text-white">Github Activity</h2>
-          <p className="mt-3 text-sm sm:text-base text-white/50">
+          <h2 className="flex items-center gap-3 font-serif text-3xl italic text-white sm:text-4xl">
+            <Activity className="h-7 w-7 shrink-0 text-white/80 sm:h-8 sm:w-8" aria-hidden />
+            GitHub Activity
+          </h2>
+          <p className="mt-3 text-sm text-white/50 sm:text-base">
             My contributions {range.key === 'last' ? 'over the last year' : `in ${range.label}`}.
           </p>
         </div>

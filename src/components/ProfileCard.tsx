@@ -87,17 +87,14 @@ export default function ProfileCard({
   const bg = themed ? tint : PAGE_BG;
 
   return (
-    // Two thin side rails only (no top, bottom or rounded corners): the banner runs to the top of the screen and the
-    // rails run on down behind the fixed footer.
-    <div className="max-xl:border-x-0 max-xl:px-0 border-x border-white/20 px-[3px] sm:px-1 bg-white/10 transition-[padding,border-width] duration-500 ease-out">
     <section
-      className="transition-colors duration-700"
+      className="mx-auto w-full max-w-3xl transition-colors duration-700"
       style={{ backgroundColor: bg }}
     >
       {/* Banner */}
       <div
         aria-hidden
-        className="profile-banner keep-colors h-[10.5rem] sm:h-[13rem] md:h-[14.5rem] xl:h-[15.5rem] 2xl:h-[17rem] rounded-b-xl transition-[height] duration-500 ease-out"
+        className="profile-banner keep-colors h-48 w-full rounded-2xl sm:h-64 md:h-80 transition-[height] duration-500 ease-out"
         style={
           {
             '--banner-dark': `url('${banner}')`,
@@ -106,11 +103,11 @@ export default function ProfileCard({
         }
       />
 
-      <div className="relative px-4 sm:px-6 pb-24 transition-[padding] duration-500 ease-out">
+      <div className="relative px-0 pb-24 transition-[padding] duration-500 ease-out">
         {/* Avatar overlapping the banner's bottom edge, with a card-colored
             ring cutting into the banner like Discord */}
         <div
-          className="-mt-[56px] sm:-mt-[76px] w-fit mx-auto sm:mx-0 rounded-full p-1.5 sm:p-2 transition-[background-color,margin,padding] duration-500 ease-out"
+          className="-mt-[56px] sm:-mt-[76px] w-fit mx-auto sm:ml-8 sm:mr-0 rounded-full p-1.5 sm:p-2 transition-[background-color,margin,padding] duration-500 ease-out"
           style={{ backgroundColor: bg }}
         >
           <ProfileImage
@@ -136,6 +133,5 @@ export default function ProfileCard({
         {children && <div className="mt-8">{children}</div>}
       </div>
     </section>
-    </div>
   );
 }

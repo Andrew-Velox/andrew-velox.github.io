@@ -193,7 +193,7 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
 
   return (
     <>
-      <header className="theme-flip pointer-events-none fixed inset-x-0 top-[2px] z-[70] flex justify-center">
+      <header className="theme-flip pointer-events-none fixed inset-x-0 top-0 z-[70] flex justify-center">
         {/* Theme pull-cord: hangs from the top-right corner of the screen (before the notch, so an open notch overlaps it) */}
         <ThemeSwitch />
 

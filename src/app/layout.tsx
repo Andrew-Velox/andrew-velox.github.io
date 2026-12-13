@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import fs from "fs";
 import path from "path";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import MediaPreloader from "../components/MediaPreloader";
 import DynamicFooter from "../components/DynamicFooter";
@@ -12,6 +13,7 @@ import LoadingScreen from "../components/LoadingScreen";
 // import ClickFireworks from "../components/ClickFireworks";
 import RightClickNotice from "../components/RightClickNotice";
 import GreetingToast from "../components/GreetingToast";
+import { UMAMI_WEBSITE_ID } from "../lib/umami";
 // import RotatingBackground from "../components/RotatingBackground";
 // import ParticlesBackground from "../components/ParticlesBackground";
 // import BgGif from "../components/BgGif";
@@ -88,16 +90,17 @@ export default function RootLayout({
         {/* <ClickFireworks /> */}
         <RightClickNotice />
         <GreetingToast />
+        <Script
+          src="https://cloud.umami.is/script.js"
+          data-website-id={UMAMI_WEBSITE_ID}
+          strategy="afterInteractive"
+        />
         {/* <Petfolio /> */}
         {/* <BgGif src="/bg_animaton/ani.gif" /> */}
         {/* <ParticlesBackground /> */}
         {/* <div className="fixed inset-0 z-0">
           <SpiderWeb opacity={30} thickness={15} />
         </div> */}
-        <div
-          aria-hidden
-          className="screen-frame pointer-events-none fixed inset-0 z-[60] rounded-t-[20px] border-[2px] border-b-0"
-        />
         <SiteNavbar tracks={getTracks()} />
         <div className="relative z-10 min-h-screen">
           <div className="theme-flip min-h-screen pt-0 pb-0 flex items-center justify-center">

@@ -8,8 +8,11 @@ export default async function SelectedRepos({ user }: { user: string }) {
   const repos = await getRepoStats(PINNED_REPOSITORIES);
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/50">Selected repositories</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+        <h3 className="flex min-w-0 items-center gap-3 font-serif text-xl italic text-white sm:text-2xl">
+          <GitFork className="h-5 w-5 shrink-0 text-white/80" aria-hidden />
+          Selected repositories
+        </h3>
         <a
           href={`https://github.com/${user}?tab=repositories`}
           target="_blank"

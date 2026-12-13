@@ -85,6 +85,7 @@ jobs:
         env:
           # Authenticated requests get a much higher GitHub API rate limit than anonymous ones.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UMAMI_SHARE_URL: ${{ secrets.UMAMI_SHARE_URL }}
         run: ${{ steps.detect-package-manager.outputs.runner }} next build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

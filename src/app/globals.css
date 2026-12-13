@@ -117,9 +117,6 @@ html.light .footer-glass {
   border-color: rgba(0, 0, 0, 0.15);
 }
 
-.screen-frame { border-color: #fff; box-shadow: 0 0 0 24px #fff; }
-html.light .screen-frame { border-color: #000; box-shadow: 0 0 0 24px #000; }
-
 /* Music waveform glyph: bars bounce while a song is playing */
 .wave-bar,
 .wave-bar-idle {
@@ -147,15 +144,12 @@ html.light .screen-frame { border-color: #000; box-shadow: 0 0 0 24px #000; }
 /* Profile banner: one image per theme (the element is re-flipped via .keep-colors so the colours stay true in light mode) */
 .profile-banner {
   background-image: var(--banner-dark);
-  /* the whole picture fits inside the strip (use "cover" to fill it and crop instead, or e.g. "auto 70%" for smaller) */
-  background-size: auto 90%;
+  background-size: cover;
   background-repeat: no-repeat;
-  background-position: center 75%; /* the picture sits a little low in the strip: 0% = top, 100% = bottom */
-  border-bottom: 2px solid rgba(255, 255, 255, 0.22);
+  background-position: center;
 }
 html.light .profile-banner {
   background-image: var(--banner-light);
-  border-bottom-color: rgba(0, 0, 0, 0.18);
 }
 
 /* Music seek bar (notch player). Colours are written pre-flip like the rest of the notch: black fill on a light track. */
