@@ -1,26 +1,16 @@
 import { Star } from 'lucide-react';
-import { getGithubSummary, type ContributionDay } from '../lib/github';
-import ContributionHeatmap from './ContributionHeatmap';
+import { getGithubSummary } from '../lib/github';
+import ContributionSkyline from './ui/contribution-skyline';
 import RecentActivity from './RecentActivity';
 import PanelHeading from './PanelHeading';
 import SelectedRepos from './SelectedRepos';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-// Consecutive days with at least one contribution, ending today. Like GitHub,
-// an empty "today" doesn't break the streak (the day may not be over yet).
-function currentStreak(days: ContributionDay[]) {
-  let i = days.length - 1;
-  if (i >= 0 && days[i].count === 0) i--;
-  let streak = 0;
-  for (; i >= 0 && days[i].count > 0; i--) streak++;
-  return streak;
-}
-
 export default async function GithubActivity({ user }: { user: string }) {
   const { repos, stars, followers, commits, prs, prsMerged, ranges, activity } = await getGithubSummary(user);
-
-  const streak = currentStreak(ranges.find((r) => r.key === 'last')?.days ?? []);
+  const contributionRange = ranges.find((range) => range.key === 'last') ?? ranges[0];
+  const contributionDays = contributionRange?.days ?? [];
 
   const stats = [
     { label: 'Stars', value: fmt(stars), note: `across ${fmt(repos)} repositories` },
@@ -31,9 +21,17 @@ export default async function GithubActivity({ user }: { user: string }) {
 
   return (
     <div>
-      {ranges.length > 0 && <ContributionHeatmap user={user} ranges={ranges} streak={streak} />}
+      {contributionDays.length > 0 && (
+        <ContributionSkyline
+          title="Contributions"
+          data={contributionDays.map((day) => day.count)}
+          endDate={new Date(`${contributionDays[contributionDays.length - 1].date}T00:00:00Z`)}
+          sound={false}
+          className="mx-auto"
+        />
+      )}
 
-      <div className={ranges.length > 0 ? 'mt-8 sm:mt-10' : ''}>
+      <div className={contributionDays.length > 0 ? 'mt-8 sm:mt-10' : ''}>
         <SelectedRepos user={user} />
       </div>
 
