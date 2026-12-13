@@ -65,6 +65,7 @@ const angleDiff = (a: number, b: number) => {
   while (d < -Math.PI) d += TAU;
   return d;
 };
+const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
 
 function seedFloaters(season: Season, width: number, height: number): Floater[] {
   const scale = Math.min(1, Math.max(0.7, width / 720));
