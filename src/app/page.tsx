@@ -19,7 +19,6 @@ import GithubActivity from '../components/GithubActivity';
 import ProjectsCarousel from '../components/ProjectsCarousel';
 import { Briefcase, Download, GitMerge, Globe, Layers, Mail, Sparkles, Trophy } from 'lucide-react';
 import AchievementsTimeline from '../components/AchievementsTimeline';
-import WeatherGlobe from '../components/WeatherGlobe';
 import { projects } from '../data/projects';
 import ActivitiesTimeline from '../components/AchievementsTimeline';
 import TrafficInsights from '../components/TrafficInsights';
@@ -310,10 +309,6 @@ export default function NewHome() {
 
         <TrafficInsights />
 
-        {/* Purely decorative: a cobe globe with live weather for a few cities */}
-        {/* <section id="world" className="mt-12 scroll-mt-16 border-t border-white/20 pt-10">
-          <WeatherGlobe />
-        </section> */}
       </ProfileCard>
     </main>
   );

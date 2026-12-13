@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { FooterLink } from './FooterLink';
+import WeatherGlobe from './WeatherGlobe';
 
 const GitHubIcon = () => (
   <svg fill="currentColor" className="h-4 w-4 sm:h-5 sm:w-5" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -119,6 +120,10 @@ export default function DynamicFooter() {
               <FooterLink key={link.label} {...link} />
             ))}
           </div>
+        </div>
+
+        <div className="relative -mb-14 h-[220px] w-full overflow-hidden sm:-mb-16 sm:h-[300px]">
+          <WeatherGlobe variant="footer" />
         </div>
       </footer>
 
