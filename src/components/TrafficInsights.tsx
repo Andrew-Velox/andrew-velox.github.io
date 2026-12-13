@@ -1,7 +1,8 @@
+import TrafficInsightsChart, { type TrafficPoint } from './TrafficInsightsChart';
+
 type UmamiMetric = { value: number; prev?: number };
 type UmamiStats = { visitors: UmamiMetric; pageviews: UmamiMetric };
 type UmamiShare = { websiteId: string; token: string; shareType: number };
-type TrafficPoint = { visitors: number; pageviews: number };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const numberFormat = new Intl.NumberFormat('en-US');
@@ -173,7 +174,8 @@ async function getTrafficData() {
 
   if (!summary || daily.some((point) => !point)) return null;
 
-  const points: TrafficPoint[] = daily.map((point) => ({
+  const points: TrafficPoint[] = daily.map((point, i) => ({
+    date: new Date(rangeStart + i * DAY_MS).toISOString(),
     visitors: point!.visitors.value,
     pageviews: point!.pageviews.value,
   }));
@@ -184,32 +186,6 @@ async function getTrafficData() {
 function trend(metric: UmamiMetric) {
   if (metric.prev === undefined || metric.prev === 0) return null;
   return ((metric.value - metric.prev) / metric.prev) * 100;
-}
-
-function linePath(values: number[], max: number) {
-  const left = 24;
-  const right = 736;
-  const top = 18;
-  const bottom = 154;
-  const points = values.map((value, i) => ({
-    x: left + (right - left) * (i / Math.max(1, values.length - 1)),
-    y: bottom - (value / max) * (bottom - top),
-  }));
-
-  if (points.length < 2) return '';
-  let path = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[Math.max(0, i - 1)];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[Math.min(points.length - 1, i + 2)];
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    path += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
-  }
-  return path;
 }
 
 function Trend({ metric }: { metric: UmamiMetric }) {
@@ -289,30 +265,7 @@ export default async function TrafficInsights() {
               Views
             </span>
           </div>
-          <div className="mt-3 h-44 w-full sm:h-48">
-            <svg
-              role="img"
-              aria-label="Visitors and page views over the last seven days"
-              viewBox="0 0 760 180"
-              preserveAspectRatio="none"
-              className="h-full w-full overflow-visible"
-            >
-              <path
-                d={linePath(data.points.map((point) => point.visitors), max)}
-                fill="none"
-                stroke="#0080ff"
-                strokeWidth="2"
-                vectorEffect="non-scaling-stroke"
-              />
-              <path
-                d={linePath(data.points.map((point) => point.pageviews), max)}
-                fill="none"
-                stroke="rgba(255,255,255,0.9)"
-                strokeWidth="2"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-          </div>
+          <TrafficInsightsChart points={data.points} max={max} />
         </>
       ) : (
         <div className="flex min-h-52 items-center justify-center px-4 py-8">
