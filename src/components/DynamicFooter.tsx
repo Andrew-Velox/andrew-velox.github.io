@@ -60,65 +60,86 @@ const footerNavigation = [
 
 export default function DynamicFooter() {
   return (
-    <footer className="footer-glass relative z-10 w-full border-t border-white/10 bg-black/10 text-white backdrop-blur-xl">
-      <div className="border-b border-current/10">
-        <div className="mx-auto flex min-h-12 max-w-5xl items-center justify-between gap-4 px-5 sm:min-h-[52px] sm:px-8">
-          <p className="shrink-0 font-mono text-[9px] uppercase tracking-[0.2em] opacity-60 sm:text-[10px] sm:tracking-[0.24em]">
-            © {new Date().getFullYear()} Mohabbat
-          </p>
-          <p className="flex shrink-0 items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] opacity-60 sm:text-[10px] sm:tracking-[0.22em]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-            Building on the web
-          </p>
+    <>
+      <footer className="footer-glass relative z-10 w-full border-t border-white/10 bg-black/10 pb-14 text-white backdrop-blur-xl sm:pb-16">
+        <div className="border-b border-current/10">
+          <div className="mx-auto flex min-h-12 max-w-5xl items-center justify-between gap-4 px-5 sm:min-h-[52px] sm:px-8">
+            <p className="shrink-0 font-mono text-[9px] uppercase tracking-[0.2em] opacity-60 sm:text-[10px] sm:tracking-[0.24em]">
+              © {new Date().getFullYear()} Mohabbat
+            </p>
+            <p className="flex shrink-0 items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] opacity-60 sm:text-[10px] sm:tracking-[0.22em]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+              Building on the web
+            </p>
+          </div>
         </div>
-      </div>
 
-      <div className="mx-auto max-w-5xl px-5 pb-8 pt-16 text-center sm:px-8 sm:pb-10 sm:pt-24">
-        <p className="font-mono text-[10px] uppercase tracking-[0.28em] opacity-55 sm:text-xs">
-          Have a project in mind?
-        </p>
+        <div className="mx-auto max-w-5xl px-5 pt-16 text-center sm:px-8 sm:pt-24">
+          <p className="font-mono text-[10px] uppercase tracking-[0.28em] opacity-55 sm:text-xs">
+            Have a project in mind?
+          </p>
 
-        <a
-          href="/contact"
-          className="group mt-5 inline-flex max-w-full items-center gap-2.5 sm:gap-4"
-          aria-label="Let's talk about your project"
-        >
-          <h2 className="whitespace-nowrap text-[clamp(3.25rem,11vw,7.5rem)] font-semibold leading-[0.9] tracking-[-0.075em]">
-            Let&apos;s <span className="font-serif font-normal italic">talk</span>
-          </h2>
-          <ArrowUpRight
-            className="h-6 w-6 shrink-0 opacity-35 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:opacity-80 sm:h-10 sm:w-10"
-            aria-hidden="true"
-          />
-        </a>
+          <a
+            href="/contact"
+            className="group mt-5 inline-flex max-w-full items-center gap-2.5 sm:gap-4"
+            aria-label="Let's talk about your project"
+          >
+            <h2 className="whitespace-nowrap text-[clamp(3.25rem,11vw,7.5rem)] font-semibold leading-[0.9] tracking-[-0.075em]">
+              Let&apos;s <span className="font-serif font-normal italic">talk</span>
+            </h2>
+            <ArrowUpRight
+              className="h-6 w-6 shrink-0 opacity-35 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:opacity-80 sm:h-10 sm:w-10"
+              aria-hidden="true"
+            />
+          </a>
 
-        <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed opacity-60 sm:mt-8 sm:text-base">
-          Building things for the web, exploring ideas, and figuring things out along the way.
-        </p>
+          <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed opacity-60 sm:mt-8 sm:text-base">
+            Building things for the web, exploring ideas, and figuring things out along the way.
+          </p>
 
-        <nav aria-label="Footer" className="mx-auto mt-14 max-w-3xl border-t border-current/10 px-2 pt-7 sm:mt-16 sm:px-6 sm:pt-8">
-          <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 text-[13px] sm:gap-x-8 sm:text-sm">
-            {footerNavigation.map((link) => (
-              <li key={link.label}>
-                <a
-                  href={link.href}
-                  target={link.external ? '_blank' : undefined}
-                  rel={link.external ? 'noopener noreferrer' : undefined}
-                  className="opacity-60 transition-opacity hover:opacity-100"
-                >
-                  {link.label}
-                </a>
-              </li>
+          <nav aria-label="Footer" className="mx-auto mt-14 max-w-3xl border-t border-current/10 px-2 pt-7 sm:mt-16 sm:px-6 sm:pt-8">
+            <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 text-[13px] sm:gap-x-8 sm:text-sm">
+              {footerNavigation.map((link) => (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    target={link.external ? '_blank' : undefined}
+                    rel={link.external ? 'noopener noreferrer' : undefined}
+                    className="opacity-60 transition-opacity hover:opacity-100"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="mt-9 flex items-center justify-center gap-6 sm:mt-10 sm:gap-7">
+            {socialLinks.map((link) => (
+              <FooterLink key={link.label} {...link} />
             ))}
-          </ul>
-        </nav>
+          </div>
+        </div>
+      </footer>
 
-        <div className="mt-9 flex items-center justify-center gap-6 sm:mt-10 sm:gap-7">
+      <div className="footer-glass fixed bottom-0 left-0 right-0 z-[60] flex h-14 w-full items-center justify-between gap-2 overflow-hidden border-t border-white/20 bg-white/5 px-3 text-sm text-white backdrop-blur-md sm:h-16 sm:gap-4 sm:px-8">
+        <div className="shrink-0 truncate text-[11px] opacity-80 sm:text-sm">
+          © {new Date().getFullYear()} Mohabbat
+        </div>
+
+        <img
+          src="https://count.getloli.com/@mohabbat-portfolio?name=mohabbat-portfolio&theme=booru-lewd&padding=4&offset=0&align=center&scale=1&pixelated=1&darkmode=0"
+          alt="Visitor count"
+          loading="lazy"
+          className="h-8 w-auto shrink-0 object-contain sm:h-12"
+        />
+
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           {socialLinks.map((link) => (
             <FooterLink key={link.label} {...link} />
           ))}
         </div>
       </div>
-    </footer>
+    </>
   );
 }
