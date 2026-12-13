@@ -103,7 +103,7 @@ export default function ProfileCard({
         }
       />
 
-      <div className="relative px-0 pb-24 transition-[padding] duration-500 ease-out">
+      <div className="relative px-4 pb-24 transition-[padding] duration-500 ease-out sm:px-0">
         {/* Avatar overlapping the banner's bottom edge, with a card-colored
             ring cutting into the banner like Discord */}
         <div
