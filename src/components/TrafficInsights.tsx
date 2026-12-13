@@ -1,16 +1,10 @@
 type UmamiMetric = { value: number; prev?: number };
 type UmamiStats = { visitors: UmamiMetric; pageviews: UmamiMetric };
 type UmamiShare = { websiteId: string; token: string; shareType: number };
-type TrafficPoint = { date: string; visitors: number; pageviews: number };
+type TrafficPoint = { visitors: number; pageviews: number };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const numberFormat = new Intl.NumberFormat('en-US');
-const dayFormat = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
-
 let hasLoggedUmamiIssue = false;
 
 function logUmamiIssue(message: string) {
@@ -179,8 +173,7 @@ async function getTrafficData() {
 
   if (!summary || daily.some((point) => !point)) return null;
 
-  const points: TrafficPoint[] = daily.map((point, i) => ({
-    date: new Date(rangeStart + i * DAY_MS).toISOString(),
+  const points: TrafficPoint[] = daily.map((point) => ({
     visitors: point!.visitors.value,
     pageviews: point!.pageviews.value,
   }));
@@ -296,7 +289,7 @@ export default async function TrafficInsights() {
               Views
             </span>
           </div>
-          <div className="mt-2 h-52 w-full sm:h-56">
+          <div className="mt-3 h-44 w-full sm:h-48">
             <svg
               role="img"
               aria-label="Visitors and page views over the last seven days"
@@ -304,18 +297,6 @@ export default async function TrafficInsights() {
               preserveAspectRatio="none"
               className="h-full w-full overflow-visible"
             >
-              {[35, 80, 125, 170].map((y) => (
-                <line
-                  key={y}
-                  x1="24"
-                  y1={y}
-                  x2="736"
-                  y2={y}
-                  stroke="currentColor"
-                  strokeOpacity="0.1"
-                  strokeDasharray="3 6"
-                />
-              ))}
               <path
                 d={linePath(data.points.map((point) => point.visitors), max)}
                 fill="none"
@@ -331,11 +312,6 @@ export default async function TrafficInsights() {
                 vectorEffect="non-scaling-stroke"
               />
             </svg>
-          </div>
-          <div className="flex justify-between px-3 text-[10px] text-white/40 sm:px-4 sm:text-xs">
-            {data.points.map((point) => (
-              <span key={point.date}>{dayFormat.format(new Date(point.date))}</span>
-            ))}
           </div>
         </>
       ) : (
