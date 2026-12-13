@@ -94,7 +94,7 @@ export default function ProfileCard({
       {/* Banner */}
       <div
         aria-hidden
-        className="profile-banner keep-colors h-48 w-full rounded-2xl sm:h-64 md:h-80 transition-[height] duration-500 ease-out"
+        className="profile-banner keep-colors mx-2 h-48 w-auto rounded-2xl transition-[height,margin] duration-500 ease-out sm:mx-0 sm:h-64 sm:w-full md:h-80"
         style={
           {
             '--banner-dark': `url('${banner}')`,
