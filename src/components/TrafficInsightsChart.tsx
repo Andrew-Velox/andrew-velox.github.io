@@ -1,155 +1,262 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+// Adapted from the Insights chart in igmoni/devfolio-v2:
+// https://github.com/igmoni/devfolio-v2/blob/main/src/components/home/InsightCard.tsx
+import { useCallback, useEffect, useRef } from 'react';
+import {
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 
 export type TrafficPoint = { date: string; visitors: number; pageviews: number };
 
-const VIEW_WIDTH = 760;
-const LEFT = 24;
-const RIGHT = 736;
-const TOP = 18;
-const BOTTOM = 154;
-const numberFormat = new Intl.NumberFormat('en-US');
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
+type RGBA = [number, number, number, number];
+type Palette = {
+  visitors: { bright: RGBA; dim: RGBA };
+  views: { bright: RGBA; dim: RGBA };
+  dotStroke: string;
+  cursor: string;
+};
 
-function linePath(values: number[], max: number) {
-  const points = values.map((value, i) => ({
-    x: LEFT + (RIGHT - LEFT) * (i / Math.max(1, values.length - 1)),
-    y: BOTTOM - (value / max) * (BOTTOM - TOP),
-  }));
-  if (points.length < 2) return '';
+// The page uses a dark-first palette and flips the page in light mode.
+const palette: Palette = {
+  visitors: { bright: [22, 131, 232, 1], dim: [239, 246, 255, 0.5] },
+  views: { bright: [255, 255, 255, 1], dim: [255, 255, 255, 0.25] },
+  dotStroke: '#0a0a0a',
+  cursor: '#52525b',
+};
 
-  let path = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[Math.max(0, i - 1)];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[Math.min(points.length - 1, i + 2)];
-    path += ` C ${p1.x + (p2.x - p0.x) / 6} ${p1.y + (p2.y - p0.y) / 6}, ${p2.x - (p3.x - p1.x) / 6} ${p2.y - (p3.y - p1.y) / 6}, ${p2.x} ${p2.y}`;
-  }
-  return path;
-}
+const STOP_COUNT = 6;
+const EASE_POSITION = 0.18;
+const EASE_STRENGTH = 0.14;
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const toCss = (c: RGBA) => 'rgba(' + c[0] + ', ' + c[1] + ', ' + c[2] + ', ' + c[3] + ')';
+const lerpColor = (a: RGBA, b: RGBA, t: number) =>
+  'rgba(' +
+  Math.round(a[0] + (b[0] - a[0]) * t) +
+  ', ' +
+  Math.round(a[1] + (b[1] - a[1]) * t) +
+  ', ' +
+  Math.round(a[2] + (b[2] - a[2]) * t) +
+  ', ' +
+  (a[3] + (b[3] - a[3]) * t).toFixed(3) +
+  ')';
 
-export default function TrafficInsightsChart({ points, max }: { points: TrafficPoint[]; max: number }) {
-  const chartRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<{ index: number; x: number; y: number } | null>(null);
-  const selected = active ? points[active.index] : null;
-  const position = (index: number) => ({
-    x: LEFT + (RIGHT - LEFT) * (index / Math.max(1, points.length - 1)),
-    visitorsY: BOTTOM - ((points[index]?.visitors ?? 0) / max) * (BOTTOM - TOP),
-    pageviewsY: BOTTOM - ((points[index]?.pageviews ?? 0) / max) * (BOTTOM - TOP),
-  });
+type TooltipEntry = { dataKey?: string | number; value?: number };
 
-  const updateFromPointer = (clientX: number, clientY: number) => {
-    const bounds = chartRef.current?.getBoundingClientRect();
-    if (!bounds || points.length === 0) return;
-    const localX = clientX - bounds.left;
-    const plotRatio = Math.max(0, Math.min(1, (localX / bounds.width * VIEW_WIDTH - LEFT) / (RIGHT - LEFT)));
-    const index = Math.round(plotRatio * (points.length - 1));
-    const tooltipWidth = 156;
-    const tooltipHeight = 66;
-    setActive({
-      index,
-      x: Math.max(8, Math.min(bounds.width - tooltipWidth - 8, localX + 12)),
-      y: Math.max(8, Math.min(bounds.height - tooltipHeight - 8, clientY - bounds.top - tooltipHeight - 12)),
-    });
-  };
+function CustomTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: TooltipEntry[];
+  label?: string;
+}) {
+  if (!active || !payload?.length) return null;
 
-  const moveWithKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    const index = active?.index ?? (event.key === 'ArrowRight' ? -1 : points.length);
-    const next = Math.max(0, Math.min(points.length - 1, index + (event.key === 'ArrowRight' ? 1 : -1)));
-    const bounds = chartRef.current?.getBoundingClientRect();
-    if (!bounds || points.length === 0) return;
-    const xRatio = (LEFT + (RIGHT - LEFT) * (next / Math.max(1, points.length - 1))) / VIEW_WIDTH;
-    setActive({
-      index: next,
-      x: Math.max(8, Math.min(bounds.width - 164, xRatio * bounds.width)),
-      y: 8,
-    });
-  };
-
-  const selectedPosition = active ? position(active.index) : null;
+  const visitors = payload.find((item) => item.dataKey === 'visitors')?.value ?? 0;
+  const views = payload.find((item) => item.dataKey === 'pageviews')?.value ?? 0;
 
   return (
-    <div
-      ref={chartRef}
-      role="group"
-      aria-label="Visitors and page views by day for the last seven days. Use the left and right arrow keys to inspect each day."
-      tabIndex={0}
-      onPointerMove={(event) => updateFromPointer(event.clientX, event.clientY)}
-      onPointerLeave={() => setActive(null)}
-      onFocus={() => {
-        if (!active && points.length) updateFromPointer(chartRef.current!.getBoundingClientRect().left, chartRef.current!.getBoundingClientRect().top + 20);
-      }}
-      onBlur={() => setActive(null)}
-      onKeyDown={moveWithKeyboard}
-      className="relative mt-3 h-44 w-full outline-none focus-visible:ring-1 focus-visible:ring-white/30 sm:h-48"
-    >
-      <svg
-        aria-hidden="true"
-        viewBox={`0 0 ${VIEW_WIDTH} 180`}
-        preserveAspectRatio="none"
-        className="h-full w-full overflow-visible"
-      >
-        <path
-          d={linePath(points.map((point) => point.visitors), max)}
-          fill="none"
-          stroke="#0080ff"
-          strokeWidth="2"
-          strokeOpacity={active ? 0.45 : 1}
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          d={linePath(points.map((point) => point.pageviews), max)}
-          fill="none"
-          stroke="rgba(255,255,255,0.9)"
-          strokeWidth="2"
-          strokeOpacity={active ? 0.45 : 1}
-          vectorEffect="non-scaling-stroke"
-        />
-        {active && selectedPosition && (
-          <>
-            <line
-              x1={selectedPosition.x}
-              y1={TOP}
-              x2={selectedPosition.x}
-              y2={BOTTOM}
-              stroke="rgba(255,255,255,0.32)"
-              strokeWidth="1"
-              strokeDasharray="3 5"
-              vectorEffect="non-scaling-stroke"
-            />
-            <circle cx={selectedPosition.x} cy={selectedPosition.visitorsY} r="4" fill="#0080ff" stroke="#11151d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-            <circle cx={selectedPosition.x} cy={selectedPosition.pageviewsY} r="4" fill="#fff" stroke="#11151d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-          </>
-        )}
-      </svg>
+    <div className="rounded-full bg-zinc-900 px-3 py-1.5 text-[11px] font-medium whitespace-nowrap text-white shadow-lg">
+      {visitors.toLocaleString()} visitors · {views.toLocaleString()} views, {label}
+    </div>
+  );
+}
 
-      {active && selected && (
-        <div
-          role="tooltip"
-          className="pointer-events-none absolute z-10 min-w-[140px] rounded-lg border border-white/15 bg-[#11151d]/95 px-3 py-2 text-xs shadow-xl backdrop-blur-md"
-          style={{ left: active.x, top: active.y }}
+export default function TrafficInsightsChart({ points }: { points: TrafficPoint[] }) {
+  const visitorsStops = useRef<(SVGStopElement | null)[]>([]);
+  const viewsStops = useRef<(SVGStopElement | null)[]>([]);
+  const centerRef = useRef(0);
+  const strengthRef = useRef(0);
+  const targetCenterRef = useRef(0);
+  const targetStrengthRef = useRef(0);
+  const countRef = useRef(points.length);
+  const paletteRef = useRef<Palette>(palette);
+  const rafRef = useRef<number | null>(null);
+  const dateFormat = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  const chartData = points.map((point) => ({
+    ...point,
+    day: dateFormat.format(new Date(point.date)),
+  }));
+
+  useEffect(() => {
+    countRef.current = chartData.length;
+  }, [chartData.length]);
+
+  const applyGradient = useCallback(() => {
+    const n = countRef.current;
+    if (n < 2) return;
+
+    const step = 1 / (n - 1);
+    const half = step * 0.5;
+    const feather = step * 0.2;
+    const center = centerRef.current;
+    const strength = strengthRef.current;
+    const offsets = [
+      0,
+      clamp01(center - half - feather),
+      clamp01(center - half),
+      clamp01(center + half),
+      clamp01(center + half + feather),
+      1,
+    ];
+
+    (['visitors', 'views'] as const).forEach((key) => {
+      const stops = key === 'visitors' ? visitorsStops.current : viewsStops.current;
+      const { bright, dim } = paletteRef.current[key];
+      const outside = lerpColor(bright, dim, strength);
+      const inside = toCss(bright);
+      const colors = [outside, outside, inside, inside, outside, outside];
+
+      stops.forEach((stop, i) => {
+        if (!stop) return;
+        stop.setAttribute('offset', String(offsets[i]));
+        stop.setAttribute('stop-color', colors[i]);
+      });
+    });
+  }, []);
+
+  const animate = useCallback(
+    function tick() {
+      const dc = targetCenterRef.current - centerRef.current;
+      const ds = targetStrengthRef.current - strengthRef.current;
+
+      centerRef.current += dc * EASE_POSITION;
+      strengthRef.current += ds * EASE_STRENGTH;
+
+      const settled = Math.abs(dc) < 0.0005 && Math.abs(ds) < 0.005;
+      if (settled) {
+        centerRef.current = targetCenterRef.current;
+        strengthRef.current = targetStrengthRef.current;
+        applyGradient();
+        rafRef.current = null;
+        return;
+      }
+
+      applyGradient();
+      rafRef.current = requestAnimationFrame(tick);
+    },
+    [applyGradient],
+  );
+
+  const startAnimation = useCallback(() => {
+    if (rafRef.current == null) rafRef.current = requestAnimationFrame(animate);
+  }, [animate]);
+
+  useEffect(() => {
+    paletteRef.current = palette;
+    applyGradient();
+  }, [applyGradient]);
+
+  useEffect(
+    () => () => {
+      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
+  const handleMouseMove = (state: { activeTooltipIndex?: number | string | null }) => {
+    const index = Number(state?.activeTooltipIndex);
+    const count = countRef.current;
+    if (!Number.isFinite(index) || count < 2) return;
+
+    const target = index / (count - 1);
+    if (targetStrengthRef.current === 0) centerRef.current = target;
+    targetCenterRef.current = target;
+    targetStrengthRef.current = 1;
+    startAnimation();
+  };
+
+  const handleMouseLeave = () => {
+    targetStrengthRef.current = 0;
+    startAnimation();
+  };
+
+  const visitorsVary = new Set(chartData.map((point) => point.visitors)).size > 1;
+  const viewsVary = new Set(chartData.map((point) => point.pageviews)).size > 1;
+
+  const renderStops = (key: 'visitors' | 'views', color: RGBA) =>
+    Array.from({ length: STOP_COUNT }, (_, i) => (
+      <stop
+        key={i}
+        ref={(element) => {
+          const list = key === 'visitors' ? visitorsStops : viewsStops;
+          list.current[i] = element;
+        }}
+        offset={i === STOP_COUNT - 1 ? 1 : 0}
+        stopColor={toCss(color)}
+      />
+    ));
+
+  return (
+    <div className="h-36 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          data={chartData}
+          margin={{ top: 30, right: 0, left: 0, bottom: 0 }}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
         >
-          <p className="mb-1.5 text-[11px] text-white/55">{dateFormat.format(new Date(selected.date))}</p>
-          <p className="flex items-center justify-between gap-4 text-white/75">
-            <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sky-500" />Visitors</span>
-            <strong className="font-medium tabular-nums text-white">{numberFormat.format(selected.visitors)}</strong>
-          </p>
-          <p className="mt-1 flex items-center justify-between gap-4 text-white/75">
-            <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white" />Views</span>
-            <strong className="font-medium tabular-nums text-white">{numberFormat.format(selected.pageviews)}</strong>
-          </p>
-        </div>
-      )}
+          <defs>
+            <linearGradient id="visitorsHighlight" x1="0" y1="0" x2="1" y2="0">
+              {renderStops('visitors', palette.visitors.bright)}
+            </linearGradient>
+            <linearGradient id="viewsHighlight" x1="0" y1="0" x2="1" y2="0">
+              {renderStops('views', palette.views.bright)}
+            </linearGradient>
+          </defs>
+
+          <XAxis dataKey="day" hide />
+          <YAxis hide domain={[0, 'auto']} />
+          <Tooltip
+            content={<CustomTooltip />}
+            cursor={{ stroke: palette.cursor, strokeWidth: 1 }}
+            wrapperStyle={{ outline: 'none', zIndex: 10 }}
+            isAnimationActive
+            animationDuration={200}
+            animationEasing="ease-out"
+          />
+
+          <Line
+            type="monotone"
+            dataKey="pageviews"
+            stroke={viewsVary ? 'url(#viewsHighlight)' : toCss(palette.views.bright)}
+            strokeWidth={2}
+            dot={false}
+            activeDot={{
+              r: 5,
+              fill: toCss(palette.views.bright),
+              stroke: palette.dotStroke,
+              strokeWidth: 2,
+            }}
+            animationDuration={700}
+          />
+          <Line
+            type="monotone"
+            dataKey="visitors"
+            stroke={visitorsVary ? 'url(#visitorsHighlight)' : toCss(palette.visitors.bright)}
+            strokeWidth={2}
+            dot={false}
+            activeDot={{
+              r: 5,
+              fill: toCss(palette.visitors.bright),
+              stroke: palette.dotStroke,
+              strokeWidth: 2,
+            }}
+            animationDuration={700}
+          />
+        </LineChart>
+      </ResponsiveContainer>
     </div>
   );
 }

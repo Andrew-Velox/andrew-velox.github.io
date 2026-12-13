@@ -203,9 +203,6 @@ function Trend({ metric }: { metric: UmamiMetric }) {
 
 export default async function TrafficInsights() {
   const data = await getTrafficData();
-  const max = data
-    ? Math.max(1, ...data.points.flatMap((point) => [point.visitors, point.pageviews]))
-    : 1;
 
   return (
     <section aria-labelledby="traffic-insights-heading" className="mt-12 scroll-mt-16">
@@ -265,7 +262,7 @@ export default async function TrafficInsights() {
               Views
             </span>
           </div>
-          <TrafficInsightsChart points={data.points} max={max} />
+          <TrafficInsightsChart points={data.points} />
         </>
       ) : (
         <div className="flex min-h-52 items-center justify-center px-4 py-8">
