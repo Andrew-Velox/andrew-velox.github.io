@@ -107,7 +107,7 @@ export default function ProfileCard({
         {/* Avatar overlapping the banner's bottom edge, with a card-colored
             ring cutting into the banner like Discord */}
         <div
-          className="-mt-[56px] sm:-mt-[76px] w-fit mx-auto sm:ml-8 sm:mr-0 rounded-full p-1.5 sm:p-2 transition-[background-color,margin,padding] duration-500 ease-out"
+          className="-mt-[84px] sm:-mt-[76px] w-fit mx-auto sm:ml-8 sm:mr-0 rounded-full p-1.5 sm:p-2 transition-[background-color,margin,padding] duration-500 ease-out"
           style={{ backgroundColor: bg }}
         >
           <ProfileImage
@@ -115,7 +115,7 @@ export default function ProfileCard({
             alt="Mohabbat"
             enableOrbGyro
             orbScale={170}
-            className="w-[100px] h-[100px] sm:w-[136px] sm:h-[136px] rounded-full object-cover shadow-xl transition-[width,height] duration-500 ease-out"
+            className="w-[136px] h-[136px] rounded-full object-cover shadow-xl transition-[width,height] duration-500 ease-out"
           />
         </div>
 
