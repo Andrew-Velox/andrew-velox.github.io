@@ -30,7 +30,7 @@ export default function ProfileCard({
           style={{ backgroundColor: bg }}
         >
           <ProfileImage
-            src="/images/profile/Fin2.webm"
+            src="/images/profile/prof.png"
             alt="Mohabbat"
             enableOrbGyro
             orbScale={170}
