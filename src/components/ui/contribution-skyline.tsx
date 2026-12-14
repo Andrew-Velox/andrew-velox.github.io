@@ -224,7 +224,7 @@ const Ico = ({ d, size }: { d: string; size: number }) => (
 );
 
 const PALETTE: [string, string, string, string, string] = [
-  "#ebedf0",
+  "#252a34",
   "#fff2b3",
   "#ffe066",
   "#ffc928",
@@ -578,8 +578,8 @@ export default function ContributionSkyline({
         ];
         ctx.save();
         ctx.globalAlpha = 0.55 * e;
-        ctx.fillStyle = "#f2f3f5";
-        ctx.shadowColor = "rgba(0,0,0,.18)";
+        ctx.fillStyle = "#151820";
+        ctx.shadowColor = "rgba(0,0,0,.38)";
         ctx.shadowBlur = 24;
         ctx.shadowOffsetY = 10;
         ctx.beginPath();
@@ -642,7 +642,7 @@ export default function ContributionSkyline({
         ];
         tops[i] = top;
         const gl = glow.current[i] * appear;
-        const base = mix(st.palette[c.lvl], "#eceef1", 1 - gl);
+        const base = mix(st.palette[c.lvl], "#181c25", 1 - gl);
         sides[i] = [];
         ctx.globalAlpha = appear;
         // the sides that face us
@@ -729,7 +729,7 @@ export default function ContributionSkyline({
         }
         if (i === st.hover) {
           ctx.globalAlpha = 1;
-          ctx.strokeStyle = "#1d1d1f";
+          ctx.strokeStyle = "#f2f4f8";
           ctx.lineWidth = 1.5;
           ctx.beginPath();
           top.forEach(([x, y], j) => (j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -741,7 +741,7 @@ export default function ContributionSkyline({
       geom.current = { tops, sides, order };
 
       // month and weekday labels, laid on the ground so they travel with it
-      ctx.fillStyle = "#86868b";
+      ctx.fillStyle = "#9299a8";
       ctx.font = `${st.narrow ? 10 : 11}px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif`;
       ctx.textBaseline = "middle";
       let lastMonth = -1;
@@ -944,7 +944,7 @@ export default function ContributionSkyline({
   return (
     <div
       ref={rootRef}
-      className={`keep-colors relative w-full max-w-[980px] overflow-hidden rounded-[28px] bg-white text-[#1d1d1f] shadow-[0_0_0_1px_rgba(0,0,0,.05),0_24px_48px_-28px_rgba(0,0,0,.35)] ${narrow ? "p-4" : "p-6"} ${className}`}
+      className={`relative w-full max-w-[980px] overflow-hidden rounded-[28px] border border-white/10 bg-[#111319] text-[#eef0f5] shadow-[0_0_0_1px_rgba(255,255,255,.025),0_24px_48px_-28px_rgba(0,0,0,.6)] ${narrow ? "p-4" : "p-6"} ${className}`}
       style={{
         fontFamily:
           "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif",
@@ -959,8 +959,8 @@ export default function ContributionSkyline({
           >
             {title}
           </h3>
-          <p className="truncate text-[13px] text-[#6e6e73]">
-            <b className="font-semibold tabular-nums text-[#1d1d1f]">
+          <p className="truncate text-[13px] text-white/55">
+            <b className="font-semibold tabular-nums text-white">
               {total.toLocaleString("en-US")}
             </b>{" "}
             {narrow ? `${noun[1]} in the last six months` : `${noun[1]} in the last year`}
@@ -969,7 +969,7 @@ export default function ContributionSkyline({
         <div
           role="radiogroup"
           aria-label="View"
-          className="relative flex shrink-0 rounded-full bg-[#f2f2f4] p-[3px] shadow-[inset_0_1px_2px_rgba(0,0,0,.06)]"
+          className="relative flex shrink-0 rounded-full bg-white/[0.07] p-[3px] shadow-[inset_0_1px_2px_rgba(255,255,255,.06)]"
         >
           {[
             { on: false, label: "Grid", icon: I.grid },
@@ -1000,12 +1000,12 @@ export default function ContributionSkyline({
                     sib?.focus();
                   }
                 }}
-                className={`relative z-0 flex items-center gap-1.5 rounded-full px-3 py-[5px] text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3]/60 ${active ? "text-[#1d1d1f]" : "text-[#6e6e73] hover:text-[#1d1d1f]"}`}
+                className={`relative z-0 flex items-center gap-1.5 rounded-full px-3 py-[5px] text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#58a6ff]/60 ${active ? "text-white" : "text-white/55 hover:text-white"}`}
               >
                 {active && (
                   <motion.span
                     layoutId={`${uid}-seg`}
-                    className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,.12),0_3px_8px_-2px_rgba(0,0,0,.12)]"
+                    className="absolute inset-0 -z-10 rounded-full bg-[#303641] shadow-[0_1px_2px_rgba(0,0,0,.25),0_3px_8px_-2px_rgba(0,0,0,.2)]"
                     transition={
                       reduce
                         ? { duration: 0 }
@@ -1058,7 +1058,7 @@ export default function ContributionSkyline({
             {hc && tip && (
               <motion.div
                 key="tip"
-                className="whitespace-nowrap rounded-[11px] bg-[#1d1d1f]/90 px-2.5 py-1.5 text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,.5)] backdrop-blur-md"
+                className="whitespace-nowrap rounded-[11px] bg-[#252a34]/95 px-2.5 py-1.5 text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,.65)] backdrop-blur-md"
                 initial={{ opacity: 0, y: 4, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 4, scale: 0.96 }}
@@ -1097,17 +1097,17 @@ export default function ContributionSkyline({
               onFocus={() => setStreak(c.id)}
               onBlur={() => setStreak(null)}
               onClick={() => setStreak((s) => (s === c.id ? null : c.id))}
-              className={`flex items-center gap-2 rounded-full py-1.5 pl-2 pr-3 text-[12.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3]/60 ${streak === c.id ? "bg-[#1d1d1f] text-white" : "bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#ececef]"}`}
+              className={`flex items-center gap-2 rounded-full py-1.5 pl-2 pr-3 text-[12.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#58a6ff]/60 ${streak === c.id ? "bg-[#303641] text-white" : "bg-white/[0.07] text-white/85 hover:bg-white/[0.12]"}`}
             >
               <span
-                className={`grid h-5 w-5 place-items-center rounded-full ${c.id === "now" ? "text-[#ff9f0a]" : c.id === "long" ? "text-[#ffcc00]" : "text-[#d99500]"} ${streak === c.id ? "bg-white/15" : "bg-white"}`}
+                className={`grid h-5 w-5 place-items-center rounded-full ${c.id === "now" ? "text-[#ff9f0a]" : c.id === "long" ? "text-[#ffcc00]" : "text-[#d99500]"} ${streak === c.id ? "bg-white/15" : "bg-white/10"}`}
               >
                 <Ico d={c.icon} size={11} />
               </span>
               {!tiny && (
                 <span
                   className={
-                    streak === c.id ? "text-white/70" : "text-[#6e6e73]"
+                    streak === c.id ? "text-white/70" : "text-white/55"
                   }
                 >
                   {c.label}
@@ -1121,7 +1121,7 @@ export default function ContributionSkyline({
         </div>
         {!narrow && (
           <div
-            className="flex items-center gap-1.5 text-[11.5px] text-[#86868b]"
+            className="flex items-center gap-1.5 text-[11.5px] text-white/50"
             aria-hidden="true"
           >
             Less
