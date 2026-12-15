@@ -28,6 +28,7 @@ orbScale = 200,
   const [hasError, setHasError] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const [dot, setDot] = useState({ size: 40, offset: 20, emojiSize: 10 });
@@ -159,6 +160,21 @@ orbScale = 200,
 
       // Small delay for iOS
       setTimeout(playVideo, 100);
+      return;
+    }
+
+    // The browser can finish loading a cached image before React hydrates
+    // and attaches onLoad. In that case the event is already gone, leaving
+    // the image at opacity 0 with the skeleton visible forever.
+    const image = imageRef.current;
+    if (image?.complete) {
+      if (image.naturalWidth > 0) {
+        setMediaLoaded(true);
+        setHasError(false);
+      } else {
+        setMediaLoaded(false);
+        setHasError(true);
+      }
     }
   }, [src, isVideo]);
 
@@ -356,6 +372,7 @@ orbScale = 200,
               />
             ) : (
               <img
+                ref={imageRef}
                 src={src}
                 alt={alt}
                 className="w-full h-full object-cover rounded-full transition-opacity duration-300"
