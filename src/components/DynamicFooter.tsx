@@ -54,18 +54,6 @@ export default function DynamicFooter() {
   return (
     <>
       <footer className="footer-glass relative z-10 w-full border-t border-white/10 bg-black/10 pb-14 text-white backdrop-blur-xl sm:pb-16">
-        <div className="border-b border-current/10">
-          <div className="mx-auto flex min-h-12 max-w-5xl items-center justify-between gap-4 px-5 sm:min-h-[52px] sm:px-8">
-            <p className="shrink-0 font-mono text-[9px] uppercase tracking-[0.2em] opacity-60 sm:text-[10px] sm:tracking-[0.24em]">
-              © {new Date().getFullYear()} Mohabbat
-            </p>
-            <p className="flex shrink-0 items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] opacity-60 sm:text-[10px] sm:tracking-[0.22em]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-              Building on the web
-            </p>
-          </div>
-        </div>
-
         <div className="mx-auto max-w-5xl px-5 pt-16 text-center sm:px-8 sm:pt-24">
           <p className="font-mono text-[10px] uppercase tracking-[0.28em] opacity-55 sm:text-xs">
             Have a project in mind?

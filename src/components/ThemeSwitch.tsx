@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
 import { inkToggle, warmInk } from '../lib/inkTransition';
 
 // A real hanging pull-cord: a Verlet rope (gravity, damping, distance constraints) with the
@@ -63,7 +62,7 @@ export default function ThemeSwitch() {
     const e = p[N - 1];
     const q = p[N - 3];
     const angle = (Math.atan2(e.x - q.x, e.y - q.y) * 180) / Math.PI;
-    handleRef.current.style.transform = `translate(${(e.x - 12).toFixed(2)}px, ${(e.y - 3).toFixed(2)}px) rotate(${(-angle).toFixed(2)}deg)`;
+    handleRef.current.style.transform = `translate(${(e.x - 8).toFixed(2)}px, ${(e.y - 8).toFixed(2)}px) rotate(${(-angle).toFixed(2)}deg)`;
   };
 
   const step = () => {
@@ -138,7 +137,7 @@ export default function ThemeSwitch() {
     // Pre-render the ink from where the pull-cord handle hangs at rest.
     warmInk(() => {
       const b = boxRef.current?.getBoundingClientRect();
-      return b ? { x: b.left + AX, y: b.top + LEN + 15 } : { x: window.innerWidth - 30, y: 70 };
+      return b ? { x: b.left + AX, y: b.top + LEN } : { x: window.innerWidth - 30, y: 58 };
     });
     draw();
     // A small nudge after load so it visibly swings and invites a pull
@@ -207,11 +206,9 @@ export default function ThemeSwitch() {
           // Mouse/touch clicks do nothing — only pulling works. detail===0 means keyboard.
           if (e.detail === 0) toggle();
         }}
-        style={{ touchAction: 'none', transformOrigin: '12px 3px', transform: `translate(${AX - 12}px, ${LEN - 3}px)` }}
-        className="pointer-events-auto absolute left-0 top-0 flex h-9 w-6 cursor-grab items-center justify-center rounded-full bg-white text-black shadow-[0_4px_14px_rgba(0,0,0,0.45)] ring-1 ring-black/10 active:cursor-grabbing"
-      >
-        {light ? <Moon className="h-3.5 w-3.5" aria-hidden /> : <Sun className="h-3.5 w-3.5" aria-hidden />}
-      </button>
+        style={{ touchAction: 'none', transformOrigin: '8px 8px', transform: `translate(${AX - 8}px, ${LEN - 8}px)` }}
+        className="pointer-events-auto absolute left-0 top-0 h-4 w-4 cursor-grab rounded-full bg-white text-black shadow-[0_3px_10px_rgba(0,0,0,0.45)] ring-1 ring-black/10 active:cursor-grabbing"
+      />
     </div>
   );
 }
