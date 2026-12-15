@@ -323,7 +323,7 @@ orbScale = 200,
             {/* Use static image fallback for iOS with WebM */}
             {isVideo && isIOS && src.endsWith('.webm') ? (
               <img
-                src="/images/profile/prof.png"
+                src="/images/profile/prof.jpg"
                 alt={alt}
                 className="w-full h-full object-cover rounded-full transition-opacity duration-300"
                 style={{

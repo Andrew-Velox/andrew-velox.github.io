@@ -9,15 +9,17 @@ import InteractiveKoiBanner from './InteractiveKoiBanner';
 export default function ProfileCard({
   bio,
   children,
+  className,
 }: {
   bio?: string;
   children?: React.ReactNode;
+  className?: string;
 }) {
   const bg = PAGE_BG;
 
   return (
     <section
-      className="mx-auto w-full max-w-3xl transition-colors duration-700"
+      className={`mx-auto w-full max-w-3xl transition-colors duration-700 ${className ?? ''}`}
       style={{ backgroundColor: bg }}
     >
       <InteractiveKoiBanner />
@@ -30,7 +32,7 @@ export default function ProfileCard({
           style={{ backgroundColor: bg }}
         >
           <ProfileImage
-            src="/images/profile/prof.png"
+            src="/images/profile/prof.jpg"
             alt="Mohabbat"
             enableOrbGyro
             orbScale={170}

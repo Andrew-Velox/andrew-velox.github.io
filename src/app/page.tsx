@@ -22,6 +22,7 @@ import AchievementsTimeline from '../components/AchievementsTimeline';
 import { projects } from '../data/projects';
 import ActivitiesTimeline from '../components/AchievementsTimeline';
 import TrafficInsights from '../components/TrafficInsights';
+import PageContentsNav from '../components/PageContentsNav';
 
 const GITHUB_USER = 'Andrew-Velox';
 
@@ -133,11 +134,13 @@ const contributions = [
 
 export default function NewHome() {
   return (
-    <main className="self-start w-full max-w-6xl max-xl:max-w-none mx-auto px-0 xl:px-3 pt-15 pb-0 relative z-20 transition-[padding] duration-500 ease-out">
+    <main className="self-start w-full max-w-6xl max-xl:max-w-none mx-auto px-0 xl:grid xl:grid-cols-[150px_minmax(0,1fr)] xl:items-start xl:gap-7 xl:px-3 pt-15 pb-0 relative z-20 transition-[padding] duration-500 ease-out">
+      <PageContentsNav />
       <ProfileCard
+        className="xl:col-start-2 xl:row-start-1"
         bio="I’m Mohabbat. I’m currently pursuing my BSc in Computer Science and Engineering at Green University of Bangladesh."
       >
-        <div className="flex flex-wrap justify-center gap-3 sm:justify-start">
+        <div id="overview" className="scroll-mt-24 flex flex-wrap justify-center gap-3 sm:justify-start">
           {/* Served from public/ */}
           <a
             href="/Mohabbat_s_Resume_2026.pdf"

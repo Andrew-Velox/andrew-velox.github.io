@@ -50,16 +50,6 @@ const socialLinks = [
   { icon: <EmailIcon />, href: 'mailto:mohabbat.bd2020@gmail.com', label: 'Email' },
 ];
 
-const footerNavigation = [
-  { label: 'Home', href: '/' },
-  { label: 'Experience', href: '/#experience' },
-  { label: 'Projects', href: '/#projects' },
-  { label: 'Activities', href: '/#activities' },
-  { label: 'GitHub', href: '/#github' },
-  { label: 'Resume', href: '/Mohabbat_s_Resume_2026.pdf', external: true },
-  { label: 'Contact', href: '/contact' },
-];
-
 export default function DynamicFooter() {
   return (
     <>
@@ -99,28 +89,6 @@ export default function DynamicFooter() {
             Building things for the web, exploring ideas, and figuring things out along the way.
           </p>
 
-          <nav aria-label="Footer" className="mx-auto mt-14 max-w-3xl border-t border-current/10 px-2 pt-7 sm:mt-16 sm:px-6 sm:pt-8">
-            <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 text-[13px] sm:gap-x-8 sm:text-sm">
-              {footerNavigation.map((link) => (
-                <li key={link.label}>
-                  <a
-                    href={link.href}
-                    target={link.external ? '_blank' : undefined}
-                    rel={link.external ? 'noopener noreferrer' : undefined}
-                    className="opacity-60 transition-opacity hover:opacity-100"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="mt-9 flex items-center justify-center gap-6 sm:mt-10 sm:gap-7">
-            {socialLinks.map((link) => (
-              <FooterLink key={link.label} {...link} />
-            ))}
-          </div>
         </div>
 
         <div className="relative -mb-14 w-full overflow-hidden sm:-mb-16">

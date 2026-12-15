@@ -248,7 +248,7 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/profile/prof.png" alt="Mohabbat" width={40} height={40} className="h-full w-full object-cover" draggable={false} />
+                <img src="/images/profile/prof.jpg" alt="Mohabbat" width={40} height={40} className="h-full w-full object-cover" draggable={false} />
               </Link>
 
               <button
