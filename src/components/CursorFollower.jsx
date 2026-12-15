@@ -1,0 +1,234 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+
+const WIDTH = 26;
+const HEIGHT = WIDTH * 116 / 80;
+const CHASE_DELAY_MS = 500;
+const SLEEP_DELAY = 2000;
+const SPARK_DURATION_MS = 200;
+const TRAIL_FADE_MS = 600;
+
+export default function CursorFollower() {
+    const sprite = useRef(null);
+    const lightning = useRef(null);
+
+    useEffect(() => {
+        const pet = sprite.current;
+        const enabled = matchMedia('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
+        let x = 0, y = 0, targetX = 0, targetY = 0;
+        let frame = 0, sleepTimer = 0, facing = 1;
+        let chaseTimer = 0;
+        let leg = null;
+        const bolt = lightning.current;
+        const beam = bolt.querySelector('[data-beam]');
+        const core = beam.querySelector('path');
+        const forks = beam.querySelector('[data-forks]');
+        const aperture = bolt.querySelector('clipPath rect');
+        const impact = bolt.querySelector('[data-impact]');
+        const tail = bolt.querySelector('mask rect');
+        const gradient = bolt.querySelector('linearGradient');
+        let fade, sweep, spark;
+
+        function clearDash() {
+            leg = null;
+            fade?.cancel();
+            sweep?.cancel();
+            spark?.cancel();
+            bolt.style.opacity = '0';
+        }
+
+        function launch(now) {
+            const dx = targetX - x, dy = targetY - y;
+            const length = Math.hypot(dx, dy);
+            const tailLength = Math.min(180, Math.max(24, length * .7));
+            leg = { x, y, dx, dy, length, tailLength, start: now, duration: Math.max(100, Math.min(450, length / 1.25)) };
+            sweep?.cancel();
+            gradient.setAttribute('x2', tailLength);
+            tail.parentNode.setAttribute('width', length + tailLength + 12);
+            tail.setAttribute('width', length + tailLength + 12);
+            if (Math.abs(dx) > 1) facing = dx < 0 ? 1 : -1;
+            beam.setAttribute('transform', `translate(${x + WIDTH / 2} ${y + HEIGHT / 2}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`);
+            let spine = 'M0 0', arcs = '';
+            const count = Math.max(1, Math.ceil(length / 16));
+            for (let i = 1; i <= count; i++) {
+                const u = i * length / count;
+                const v = i === count ? 0 : (Math.random() - 0.5) * 10;
+                spine += ` L${u} ${v}`;
+                if (i % 3 === 2) {
+                    const side = i % 2 ? -1 : 1;
+                    arcs += ` M${u} ${v} l -9 ${5 * side} 3 ${2 * side} -14 ${8 * side}`;
+                }
+            }
+            core.setAttribute('d', spine);
+            forks.setAttribute('d', arcs);
+            fade?.cancel();
+            spark?.cancel();
+            bolt.style.opacity = '1';
+        }
+
+        function advanceDash(now) {
+            if (!leg) launch(now);
+            const t = Math.min(1, (now - leg.start) / leg.duration);
+            const progress = 1 - (1 - t) ** 1.5;
+            x = leg.x + leg.dx * progress;
+            y = leg.y + leg.dy * progress;
+            aperture.setAttribute('width', 3 + leg.length * progress);
+            const tailStart = leg.length * progress - leg.tailLength;
+            tail.style.transform = `translateX(${tailStart}px)`;
+            place();
+            if (t < 1) {
+                frame = requestAnimationFrame(advanceDash);
+                return;
+            }
+            impact.setAttribute('transform', `translate(${x + WIDTH / 2} ${y + HEIGHT / 2})`);
+            spark = impact.firstElementChild.animate([
+                { opacity: 1, transform: 'scale(.3)' }, { opacity: 0, transform: 'scale(1.4)' }
+            ], { duration: SPARK_DURATION_MS, easing: 'ease-out' });
+            sweep = tail.animate([
+                { transform: `translateX(${tailStart}px)` },
+                { transform: `translateX(${leg.length + 5}px)` }
+            ], { duration: TRAIL_FADE_MS, easing: 'ease-out', fill: 'forwards' });
+            bolt.style.opacity = '0';
+            fade = bolt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TRAIL_FADE_MS });
+            leg = null;
+            sit();
+            scheduleDash();
+        }
+
+        function showPose(name) {
+            if (pet.dataset.pose === name) return;
+            pet.dataset.pose = name;
+            pet.src = `/images/zeni/zeni-${name}.webp`;
+        }
+
+        function place() {
+            pet.style.transform = `translate3d(${x}px,${y}px,0) scaleX(${facing})`;
+        }
+
+        function sit() {
+            frame = 0;
+            facing = 1;
+            place();
+            showPose('sit');
+            clearTimeout(sleepTimer);
+            sleepTimer = window.setTimeout(() => showPose('sleep'), SLEEP_DELAY);
+        }
+
+        function hide() {
+            clearDash();
+            cancelAnimationFrame(frame);
+            clearTimeout(chaseTimer);
+            chaseTimer = 0;
+            clearTimeout(sleepTimer);
+            frame = 0;
+            pet.hidden = true;
+        }
+
+        function park() {
+            if (pet.hidden || (!frame && !chaseTimer && pet.dataset.pose !== 'startled')) return;
+            cancelAnimationFrame(frame);
+            clearTimeout(chaseTimer);
+            chaseTimer = 0;
+            clearDash();
+            targetX = x;
+            targetY = y;
+            sit();
+        }
+
+        function onVisibilityChange() {
+            if (document.hidden) park();
+        }
+
+        function scheduleDash() {
+            if (frame || chaseTimer || Math.hypot(targetX - x, targetY - y) < 2) return;
+            clearTimeout(sleepTimer);
+            showPose('sit');
+            chaseTimer = window.setTimeout(() => {
+                chaseTimer = 0;
+                if (Math.hypot(targetX - x, targetY - y) < 2) {
+                    sit();
+                    return;
+                }
+                showPose('dash');
+                frame = requestAnimationFrame(advanceDash);
+            }, CHASE_DELAY_MS);
+        }
+
+        function move(event) {
+            if (!enabled.matches || event.pointerType !== 'mouse') return hide();
+            if (!pet.hidden) {
+                const bounds = pet.getBoundingClientRect();
+                if (event.clientX >= bounds.left && event.clientX < bounds.right &&
+                    event.clientY >= bounds.top && event.clientY < bounds.bottom) {
+                    cancelAnimationFrame(frame);
+                    clearTimeout(chaseTimer);
+                    clearTimeout(sleepTimer);
+                    frame = chaseTimer = 0;
+                    facing = 1;
+                    place();
+                    clearDash();
+                    showPose('startled');
+                    return;
+                }
+                if (pet.dataset.pose === 'startled') sit();
+            }
+            targetX = Math.max(0, Math.min(innerWidth - WIDTH, event.clientX + 12));
+            targetY = Math.max(0, Math.min(innerHeight - HEIGHT, event.clientY + 14));
+            if (pet.hidden) {
+                pet.hidden = false;
+                x = targetX;
+                y = targetY;
+                sit();
+            } else {
+                scheduleDash();
+            }
+        }
+
+        document.addEventListener('pointermove', move, { passive: true });
+        document.documentElement.addEventListener('pointerleave', park);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        window.addEventListener('blur', park);
+        enabled.addEventListener('change', hide);
+        return () => {
+            hide();
+            document.removeEventListener('pointermove', move);
+            document.documentElement.removeEventListener('pointerleave', park);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+            window.removeEventListener('blur', park);
+            enabled.removeEventListener('change', hide);
+        };
+    }, []);
+
+    return (
+        <>
+        <svg ref={lightning} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[99] h-full w-full opacity-0">
+            <defs>
+                <clipPath id="zeni-bolt-reveal"><rect x="-3" y="-32" height="64" /></clipPath>
+                <linearGradient id="zeni-tail-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" y2="0">
+                    <stop stopColor="white" stopOpacity="0" />
+                    <stop offset="1" stopColor="white" />
+                </linearGradient>
+                <mask id="zeni-tail" maskUnits="userSpaceOnUse" x="-4" y="-32" height="64">
+                    <rect y="-32" height="64" fill="url(#zeni-tail-gradient)" />
+                </mask>
+            </defs>
+            <g data-beam="" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                <g clipPath="url(#zeni-bolt-reveal)" mask="url(#zeni-tail)">
+                    <defs><path id="zeni-thunder-trail" /></defs>
+                    <use href="#zeni-thunder-trail" stroke="#eaa32e" strokeWidth="7" opacity=".35" />
+                    <use href="#zeni-thunder-trail" stroke="#fff0a4" strokeWidth="2.2" opacity="1" />
+                    <path data-forks="" stroke="#ffcf61" strokeWidth="1.25" />
+                </g>
+            </g>
+            <g data-impact="">
+                <path d="M-5 0L-18 2 M4 -3L15 -13 M2 5L6 16 M-3 -4L-7 -12 M7 2L19 5"
+                    opacity="0" fill="none" stroke="#ffe292" strokeWidth="1.8" strokeLinecap="round" />
+            </g>
+        </svg>
+        <img ref={sprite} hidden aria-hidden="true" alt="" draggable={false} src="/images/zeni/zeni-sit.webp"
+            style={{ width: WIDTH, height: HEIGHT }}
+            className="pointer-events-none fixed top-0 left-0 z-[100] select-none object-contain object-bottom transition-none [image-rendering:pixelated]" />
+        </>
+    );
+}

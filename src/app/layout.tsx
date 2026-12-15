@@ -13,6 +13,7 @@ import LoadingScreen from "../components/LoadingScreen";
 // import ClickFireworks from "../components/ClickFireworks";
 import RightClickNotice from "../components/RightClickNotice";
 import GreetingToast from "../components/GreetingToast";
+import CursorFollower from "../components/CursorFollower";
 import { UMAMI_WEBSITE_ID } from "../lib/umami";
 // import RotatingBackground from "../components/RotatingBackground";
 // import ParticlesBackground from "../components/ParticlesBackground";
@@ -90,6 +91,7 @@ export default function RootLayout({
         {/* <ClickFireworks /> */}
         <RightClickNotice />
         <GreetingToast />
+        <CursorFollower />
         <Script
           src="https://cloud.umami.is/script.js"
           data-website-id={UMAMI_WEBSITE_ID}
