@@ -177,6 +177,21 @@ export const sound = {
     noise(a, { at: a.now + delay, length: seconds, from: 1400, to: 450, q: 1.2, level: 0.05, attack: 0.12 });
   },
 
+  /** The victory hand: a quick "ta-ta-da!" with a twinkle on top. */
+  victory() {
+    // Hovering is not a gesture to the browser: a sound queued before one would burst out later
+    if (typeof navigator !== "undefined" && navigator.userActivation?.hasBeenActive === false) return;
+    const a = audio();
+    if (!a) return;
+    const [G5, C6, E6, G6, C7] = [783.99, 1046.5, 1318.51, 1567.98, 2093];
+    const note = (at: number, length: number, from: number, level: number) =>
+      tone(a, { at: a.now + at, length, from, type: "triangle", level, attack: 0.008 });
+    note(0, 0.11, G5, 0.12);
+    note(0.11, 0.11, C6, 0.12);
+    [C6, E6, G6].forEach((f) => note(0.23, 0.55, f, 0.08));
+    tone(a, { at: a.now + 0.31, length: 0.35, from: C7, level: 0.03, attack: 0.004 });
+  },
+
   /** Food hitting the water: a drop's rising "plip" and a little splash. */
   plop() {
     const a = audio();

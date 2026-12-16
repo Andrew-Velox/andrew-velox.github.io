@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import ProfileImage from './ProfileImage';
-import { soundOn } from '../lib/sound';
+import { sound } from '../lib/sound';
 
 // The site's own background (body in globals.css), used when the card isn't tinted from the banner
 const PAGE_BG = '#101010';
@@ -19,21 +19,20 @@ export default function ProfileCard({
   className?: string;
 }) {
   const bg = PAGE_BG;
-  const greetingAudio = useRef<HTMLAudioElement | null>(null);
-  const [stickerHovered, setStickerHovered] = useState(false);
+  // The hand is raised while the mouse or keyboard is on it, or for as long as a tap's sound lasts
+  const [stickerUp, setStickerUp] = useState(false);
+  const mouseOn = useRef(false);
+  const lower = useRef<number>(undefined);
   const reduceMotion = useReducedMotion();
 
-  const playGreeting = (loop = false) => {
-    if (!soundOn()) return;
-    const audio = greetingAudio.current ?? new Audio('/akoder/vibration.mp3');
-    greetingAudio.current = audio;
-    audio.volume = 0.6;
-    audio.loop = loop;
-    if (audio.currentTime) audio.currentTime = 0;
-    void audio.play().catch(() => {});
+  const cheer = () => {
+    setStickerUp(true);
+    sound.victory();
+    window.clearTimeout(lower.current);
+    lower.current = window.setTimeout(() => !mouseOn.current && setStickerUp(false), 900);
   };
 
-  const stopGreeting = () => greetingAudio.current?.pause();
+  useEffect(() => () => window.clearTimeout(lower.current), []);
 
   return (
     <section
@@ -65,21 +64,21 @@ export default function ProfileCard({
             {/* Victory-hand sticker from Shivam Singh Mer's portfolio repo */}
             <button
               type="button"
-              aria-label="Play greeting sound"
+              aria-label="Play victory sound"
               className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-8 sm:w-8"
               onPointerEnter={(event) => {
-                if (event.pointerType === 'mouse') {
-                  setStickerHovered(true);
-                  playGreeting(true);
-                }
+                if (event.pointerType !== 'mouse') return;
+                mouseOn.current = true;
+                cheer();
               }}
-              onPointerLeave={() => {
-                setStickerHovered(false);
-                stopGreeting();
+              onPointerLeave={(event) => {
+                if (event.pointerType !== 'mouse') return;
+                mouseOn.current = false;
+                setStickerUp(false);
               }}
-              onFocus={() => setStickerHovered(true)}
-              onBlur={() => setStickerHovered(false)}
-              onClick={() => playGreeting(false)}
+              onFocus={(event) => event.currentTarget.matches(':focus-visible') && setStickerUp(true)}
+              onBlur={() => setStickerUp(false)}
+              onClick={cheer}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -90,7 +89,7 @@ export default function ProfileCard({
                 draggable={false}
                 className="h-6 w-6 object-contain sm:h-7 sm:w-7"
                 style={{
-                  transform: stickerHovered && !reduceMotion ? 'scale(1.2)' : 'scale(1)',
+                  transform: stickerUp && !reduceMotion ? 'scale(1.2)' : 'scale(1)',
                   transition: reduceMotion ? 'none' : 'transform 200ms ease-out',
                 }}
               />
