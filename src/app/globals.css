@@ -158,6 +158,57 @@ html.light .dock-sep {
   background-color: rgba(0, 0, 0, 0.2);
 }
 
+/* Project card: a browser window that steps back to show water behind it.
+   Timing and amounts follow shivammer.me/components/project-card. */
+.project-preview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.project-preview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/images/projects/water.webp') center / cover no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+.project-preview .project-window {
+  position: relative;
+  z-index: 1;
+  transform-origin: bottom;
+}
+/* Frost only the front card: blurring all of them while the ring turns is costly on phones */
+[data-active] .project-preview .project-window {
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+[data-active] .project-preview::before,
+button:focus-visible > .project-preview::before {
+  opacity: 1;
+}
+[data-active] .project-preview .project-window,
+button:focus-visible > .project-preview .project-window {
+  transform: translateY(6px) scale(0.86);
+}
+@media (hover: hover) {
+  button:hover > .project-preview::before {
+    opacity: 1;
+  }
+  button:hover > .project-preview .project-window {
+    transform: translateY(6px) scale(0.86);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project-preview::before {
+    transition: opacity 0.2s ease-out;
+  }
+  .project-preview .project-window {
+    transition: transform 0.2s ease-out;
+  }
+}
+
 /* Music waveform glyph: bars bounce while a song is playing */
 .wave-bar,
 .wave-bar-idle {

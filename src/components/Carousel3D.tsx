@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useRef, useEffect, useCallback } from 'react';
+import WindowBar from './ui/WindowBar';
 
 const FALLBACK =
   'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" ' +
@@ -20,11 +21,11 @@ const DEFAULT_IMAGES = [
 const CARD_W = 180;
 const CARD_H = 240;
 const RADIUS = 240;
-const TILT_SENSITIVITY = 1;
+const TILT_SENSITIVITY = 0; // degrees of up-and-down tilt following the mouse; 0 keeps the carousel level
 const DRAG_SENSITIVITY = 0.2;
 const WHEEL_SENSITIVITY = 0.05;
 const INERTIA_FRICTION = 0.9;
-const AUTOSPIN_SPEED = 0.015;
+const AUTOSPIN_SPEED = 0; // degrees per frame when idle; 0 keeps the front card centred
 const IDLE_TIMEOUT = 2000;
 const CLICK_THRESHOLD = 6;
 const GOTO_EASE = 0.12;
@@ -32,21 +33,6 @@ const GOTO_EASE = 0.12;
 // Angular gap between neighbours stays ~50° whatever the count, capped at a full ring.
 const arcFor = (n: number) => Math.min(360, Math.max(0, (n - 1) * 50));
 const angleOf = (i: number, n: number) => (n > 1 ? (i * arcFor(n)) / (n - 1) - arcFor(n) / 2 : 0);
-
-// Bright, curated gradients; a stable pick per title so colours don't shuffle.
-const GRADIENTS = [
-  ['#ff3d9a', '#ff8a4c'], // pink → orange
-  ['#6a5cff', '#2ec5ff'], // indigo → sky
-  ['#00c9a7', '#5be37d'], // teal → green
-  ['#ff6b6b', '#ffb347'], // coral → amber
-  ['#a64dff', '#ff5fc8'], // violet → magenta
-  ['#2f80ff', '#7af0ff'], // blue → cyan
-];
-export const gradientFor = (text: string) => {
-  let h = 0;
-  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
-  return GRADIENTS[h % GRADIENTS.length];
-};
 
 interface CardProps {
   index: number;
@@ -56,12 +42,12 @@ interface CardProps {
   cardH: number;
   onClick?: () => void;
   label?: string;
-  description?: string;
+  /** Shown in the window's address bar. */
+  address?: string;
   crisp?: boolean;
 }
 
-const Card = React.memo(({ index, src, transform, cardW, cardH, onClick, label, description, crisp }: CardProps) => {
-  const [c1, c2] = gradientFor(label ?? '');
+const Card = React.memo(({ index, src, transform, cardW, cardH, onClick, label, address, crisp }: CardProps) => {
   return (
     <div
       data-card={index}
@@ -78,55 +64,21 @@ const Card = React.memo(({ index, src, transform, cardW, cardH, onClick, label, 
         type="button"
         onClick={onClick}
         aria-label={label ? `Open ${label} details` : 'Open project details'}
-        className={`h-full w-full cursor-pointer p-0 text-left transition-transform duration-300 hover:scale-[1.025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
-          label ? 'flex flex-col rounded-2xl' : 'block overflow-hidden rounded-2xl'
+        className={`h-full w-full group cursor-pointer p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
+          label ? 'flex flex-col rounded-[10px]' : 'block overflow-hidden rounded-2xl'
         }`}
         style={{ backfaceVisibility: 'hidden' }}
       >
         {label ? (
-          <span
-            className="keep-colors relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl ring-1 ring-white/25"
-            style={{
-              background: `linear-gradient(145deg, ${c1}, ${c2})`,
-              boxShadow: `inset 0 1px 0 rgba(255,255,255,0.35), 0 18px 40px -18px ${c1}aa`,
-            }}
-          >
-            {/* soft highlight in the top-left corner */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0"
-              style={{ background: 'radial-gradient(120% 80% at 0% 0%, rgba(255,255,255,0.28), transparent 55%)' }}
-            />
-
-            <span className="relative z-10 flex items-start justify-between gap-3 p-3.5 sm:p-4">
-              <span className="line-clamp-2 text-xs font-medium leading-snug text-white drop-shadow-sm sm:text-sm">
-                {description}
-              </span>
-              <span
-                aria-hidden
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/25 text-white backdrop-blur-sm"
-              >
-                <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 12L12 4M6 4h6v6" />
-                </svg>
-              </span>
-            </span>
-
-            {/* Screenshot in a browser window that bleeds off the bottom-right */}
-            <span
-              className="absolute left-[10%] right-[-8%] top-[44%] flex flex-col overflow-hidden rounded-t-lg border border-white/30 bg-[#111] shadow-[0_20px_40px_-10px_rgba(0,0,0,0.55)]"
-              style={{ height: '74%' }}
-            >
-              <span className="flex h-[18px] shrink-0 items-center gap-1 bg-[#1b1b1b] px-2" aria-hidden>
-                <span className="h-1.5 w-1.5 rounded-full bg-white/30" />
-                <span className="h-1.5 w-1.5 rounded-full bg-white/30" />
-                <span className="h-1.5 w-1.5 rounded-full bg-white/30" />
-              </span>
+          // Browser window on a water backdrop (styles: .project-preview in globals.css)
+          <span className="project-preview flex min-h-0 flex-1 flex-col">
+            <span className="project-window flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-white/25 bg-white/10 p-1 pt-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_10px_30px_-10px_rgba(0,0,0,0.6)] sm:p-1.5 sm:pt-0">
+              <WindowBar address={address ?? ''} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={src}
                 alt={label}
-                className="pointer-events-none min-h-0 w-full flex-1 object-cover object-top"
+                className="pointer-events-none min-h-0 w-full flex-1 rounded-[5px] bg-[#111] object-cover object-top"
                 loading="lazy"
                 draggable={false}
                 onError={(e) => {
@@ -160,7 +112,7 @@ interface Carousel3DProps {
   images?: string[];
   /** Optional project names; when given, each image becomes a card with a name footer. */
   labels?: string[];
-  descriptions?: string[];
+  addresses?: string[];
   radius?: number;
   cardW?: number;
   cardH?: number;
@@ -173,16 +125,11 @@ interface Carousel3DProps {
   onActiveChange?: (index: number) => void;
 }
 
-const stopDrag = {
-  onMouseDown: (e: React.MouseEvent) => e.stopPropagation(),
-  onTouchStart: (e: React.TouchEvent) => e.stopPropagation(),
-};
-
 const Carousel3D = React.memo(
   ({
     images = DEFAULT_IMAGES,
     labels,
-    descriptions,
+    addresses,
     radius = RADIUS,
     cardW = CARD_W,
     cardH = CARD_H,
@@ -315,6 +262,8 @@ const Carousel3D = React.memo(
             }
           }
           if (best !== activeRef.current) {
+            // The front card gets the backdrop without needing a hover (there is none on touch screens)
+            for (let i = 0; i < n; i++) children?.[i]?.toggleAttribute('data-active', i === best);
             activeRef.current = best;
             onActiveChangeRef.current?.(best);
           }
@@ -478,7 +427,7 @@ const Carousel3D = React.memo(
                 index={card.key}
                 src={card.src}
                 label={labels?.[card.key]}
-                description={descriptions?.[card.key]}
+                address={addresses?.[card.key]}
                 crisp={crisp}
                 transform={card.transform}
                 cardW={cardW}
@@ -489,38 +438,6 @@ const Carousel3D = React.memo(
           </div>
         </div>
 
-        {/* Controls */}
-        {images.length > 1 && (
-          <div className="absolute inset-x-0 bottom-3 z-10 flex items-center justify-between px-3 sm:px-4">
-            <p className="hidden text-xs text-white/40 sm:block">Drag or scroll to rotate</p>
-            <div className="mx-auto flex gap-2 sm:mx-0">
-              {([-1, 1] as const).map((dir) => (
-                <button
-                  key={dir}
-                  type="button"
-                  {...stopDrag}
-                  onClick={() => step(dir)}
-                  aria-label={dir === -1 ? 'Previous project' : 'Next project'}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white/80 backdrop-blur transition-colors hover:border-white/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    className={`h-4 w-4 ${dir === -1 ? 'rotate-180' : ''}`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <path d="M3 8h10M9 4l4 4-4 4" />
-                  </svg>
-                </button>
-              ))}
-            </div>
-            <span className="hidden w-[9.5rem] sm:block" aria-hidden />
-          </div>
-        )}
       </div>
     );
   }
