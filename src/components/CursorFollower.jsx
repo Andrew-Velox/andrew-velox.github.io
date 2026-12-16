@@ -4,6 +4,10 @@ import { useEffect, useRef } from 'react';
 
 const WIDTH = 26;
 const HEIGHT = WIDTH * 116 / 80;
+// The rear of the running cat inside its box, where the lightning comes from. The sprite (1536×1024) faces left
+// and sits at the bottom of the box.
+const REAR_X = WIDTH * 0.76;
+const REAR_Y = HEIGHT - WIDTH * (1024 / 1536) * 0.2;
 const CHASE_DELAY_MS = 500;
 const SLEEP_DELAY = 2000;
 const SPARK_DURATION_MS = 200;
@@ -15,7 +19,7 @@ export default function CursorFollower() {
 
     useEffect(() => {
         const pet = sprite.current;
-        const enabled = matchMedia('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
+        const enabled = matchMedia('(prefers-reduced-motion: no-preference)');
         let x = 0, y = 0, targetX = 0, targetY = 0;
         let frame = 0, sleepTimer = 0, facing = 1;
         let chaseTimer = 0;
@@ -48,7 +52,7 @@ export default function CursorFollower() {
             tail.parentNode.setAttribute('width', length + tailLength + 12);
             tail.setAttribute('width', length + tailLength + 12);
             if (Math.abs(dx) > 1) facing = dx < 0 ? 1 : -1;
-            beam.setAttribute('transform', `translate(${x + WIDTH / 2} ${y + HEIGHT / 2}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`);
+            beam.setAttribute('transform', `translate(${x + rearX()} ${y + REAR_Y}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`);
             let spine = 'M0 0', arcs = '';
             const count = Math.max(1, Math.ceil(length / 16));
             for (let i = 1; i <= count; i++) {
@@ -81,7 +85,7 @@ export default function CursorFollower() {
                 frame = requestAnimationFrame(advanceDash);
                 return;
             }
-            impact.setAttribute('transform', `translate(${x + WIDTH / 2} ${y + HEIGHT / 2})`);
+            impact.setAttribute('transform', `translate(${x + rearX()} ${y + REAR_Y})`);
             spark = impact.firstElementChild.animate([
                 { opacity: 1, transform: 'scale(.3)' }, { opacity: 0, transform: 'scale(1.4)' }
             ], { duration: SPARK_DURATION_MS, easing: 'ease-out' });
@@ -101,6 +105,9 @@ export default function CursorFollower() {
             pet.dataset.pose = name;
             pet.src = `/images/cat-cursor/cat-${name}.webp`;
         }
+
+        // Mirrored when the cat runs to the right
+        const rearX = () => (facing === 1 ? REAR_X : WIDTH - REAR_X);
 
         function place() {
             pet.style.transform = `translate3d(${x}px,${y}px,0) scaleX(${facing})`;
@@ -155,12 +162,29 @@ export default function CursorFollower() {
             }, CHASE_DELAY_MS);
         }
 
+        // Mouse: trail just below the cursor. Touch is read from touch events, which keep coming while the page scrolls.
         function move(event) {
-            if (!enabled.matches || event.pointerType !== 'mouse') return hide();
+            if (event.pointerType !== 'mouse') return;
+            follow(event.clientX, event.clientY, event.clientX + 12, event.clientY + 14);
+        }
+
+        // Touch: stay above the finger, so it isn't hidden under it
+        function touch(event) {
+            const finger = event.touches[0];
+            if (finger) follow(finger.clientX, finger.clientY, finger.clientX + 12, finger.clientY - HEIGHT - 28, true);
+        }
+
+        function leave(event) {
+            // Lifting a finger also fires pointerleave, and must not stop the chase
+            if (event.pointerType === 'mouse') park();
+        }
+
+        function follow(pointX, pointY, toX, toY, isTouch = false) {
+            if (!enabled.matches) return hide();
             if (!pet.hidden) {
                 const bounds = pet.getBoundingClientRect();
-                if (event.clientX >= bounds.left && event.clientX < bounds.right &&
-                    event.clientY >= bounds.top && event.clientY < bounds.bottom) {
+                if (pointX >= bounds.left && pointX < bounds.right &&
+                    pointY >= bounds.top && pointY < bounds.bottom) {
                     cancelAnimationFrame(frame);
                     clearTimeout(chaseTimer);
                     clearTimeout(sleepTimer);
@@ -169,12 +193,14 @@ export default function CursorFollower() {
                     place();
                     clearDash();
                     showPose('startled');
+                    // No pointer to move away on touch, so it settles by itself
+                    if (isTouch) sleepTimer = window.setTimeout(sit, 900);
                     return;
                 }
                 if (pet.dataset.pose === 'startled') sit();
             }
-            targetX = Math.max(0, Math.min(innerWidth - WIDTH, event.clientX + 12));
-            targetY = Math.max(0, Math.min(innerHeight - HEIGHT, event.clientY + 14));
+            targetX = Math.max(0, Math.min(innerWidth - WIDTH, toX));
+            targetY = Math.max(0, Math.min(innerHeight - HEIGHT, toY));
             if (pet.hidden) {
                 pet.hidden = false;
                 x = targetX;
@@ -186,14 +212,18 @@ export default function CursorFollower() {
         }
 
         document.addEventListener('pointermove', move, { passive: true });
-        document.documentElement.addEventListener('pointerleave', park);
+        document.addEventListener('touchstart', touch, { passive: true });
+        document.addEventListener('touchmove', touch, { passive: true });
+        document.documentElement.addEventListener('pointerleave', leave);
         document.addEventListener('visibilitychange', onVisibilityChange);
         window.addEventListener('blur', park);
         enabled.addEventListener('change', hide);
         return () => {
             hide();
             document.removeEventListener('pointermove', move);
-            document.documentElement.removeEventListener('pointerleave', park);
+            document.removeEventListener('touchstart', touch);
+            document.removeEventListener('touchmove', touch);
+            document.documentElement.removeEventListener('pointerleave', leave);
             document.removeEventListener('visibilitychange', onVisibilityChange);
             window.removeEventListener('blur', park);
             enabled.removeEventListener('change', hide);
