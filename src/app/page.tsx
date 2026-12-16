@@ -17,13 +17,15 @@ import Link from 'next/link';
 import ProfileCard from '../components/ProfileCard';
 import GithubActivity from '../components/GithubActivity';
 import ProjectsCarousel from '../components/ProjectsCarousel';
-import { Briefcase, Download, GitMerge, Globe, Layers, Mail, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, Briefcase, GitMerge, Globe, Layers, Mail, Sparkles, Trophy } from 'lucide-react';
 import AchievementsTimeline from '../components/AchievementsTimeline';
 import { projects } from '../data/projects';
 import ActivitiesTimeline from '../components/AchievementsTimeline';
 import TrafficInsights from '../components/TrafficInsights';
 import PageContentsNav from '../components/PageContentsNav';
 import SkillRing from '../components/SkillRing';
+import { FooterLink } from '../components/FooterLink';
+import { socialLinks } from '../components/socialLinks';
 
 const GITHUB_USER = 'Andrew-Velox';
 
@@ -146,22 +148,21 @@ export default function NewHome() {
       >
         <div id="overview" className="scroll-mt-24 flex flex-wrap justify-center gap-3 sm:justify-start">
           {/* Served from public/ */}
-          <a
-            href="/Mohabbat_s_Resume_2026.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-white/85"
-          >
-            <Download className="h-4 w-4" aria-hidden />
+          <a href="/Mohabbat_s_Resume_2026.pdf" target="_blank" rel="noopener noreferrer" className="btn-rim btn-rim-blue">
             Resume / CV
+            <ArrowRight className="btn-rim-arrow h-4 w-4" aria-hidden />
           </a>
-          <Link
-            href="/contact"
-            className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 hover:border-white/40"
-          >
-            <Mail className="h-4 w-4" aria-hidden />
+          <Link href="/contact" className="btn-rim btn-rim-dark">
+            <Mail className="h-4 w-4 text-pink-500" aria-hidden />
             Contact
           </Link>
+        </div>
+
+        {/* Pulled left by the padding, so the first icon lines up with the buttons above */}
+        <div className="mt-3 flex justify-center gap-1 text-white sm:-ml-2.5 sm:justify-start">
+          {socialLinks.map((link) => (
+            <FooterLink key={link.label} {...link} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/10" />
+          ))}
         </div>
 
         <section id="experience" className="mt-8 scroll-mt-16">
