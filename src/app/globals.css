@@ -304,18 +304,51 @@ button:focus-visible > .project-preview .project-window {
 
 /* Loading screen. These live here (not in the component) so they are in the page's CSS file, which blocks the first
    paint: the screen is already solid in the right theme before any JavaScript runs. html.light is set in <head>. */
-.loader { background: #101010; }
-.loader-text { color: #fff; }
-.loader-track { background: rgba(255, 255, 255, 0.12); }
-.loader-bar { background: rgba(255, 255, 255, 0.7); }
+/* --px is one pixel of the artwork. The kitten, globe, satellite and bar are all drawn on that one grid. */
+.loader { --k: 2; --px: 2px; background: #101010; }
+@media (min-width: 640px) and (min-height: 620px) { .loader { --k: 3; --px: 3px; } }
 html.light .loader { background: #efefef; }
-html.light .loader-text { color: #111; }
-html.light .loader-track { background: rgba(0, 0, 0, 0.12); }
-html.light .loader-bar { background: rgba(0, 0, 0, 0.65); }
-.loader-cat { animation: loader-bounce 1.4s ease-in-out infinite; }
-.loader-slide { animation: loader-slide 1.2s ease-in-out infinite; }
-@keyframes loader-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-@keyframes loader-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.loader-cat { position: relative; z-index: 2; width: calc(52 * var(--px)); height: calc(54 * var(--px)); margin: 0 auto calc(-6 * var(--px)); image-rendering: pixelated; }
+.loader-cat img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.loader-blink { opacity: 0; animation: loader-blink 2.6s steps(1) -1.9s infinite; }
+/* One turn of the globe in 72 frames side by side (public/images/loader). The dark disc hides the satellite behind it. */
+.loader-planet { position: relative; z-index: 1; width: calc(96 * var(--px)); height: calc(96 * var(--px)); background: url('/images/loader/planet.webp') 0 0 / calc(6912 * var(--px)) calc(96 * var(--px)) no-repeat, radial-gradient(circle closest-side, #101010 97%, transparent 98%); image-rendering: pixelated; animation: loader-spin 6s steps(72) infinite; }
+html.light .loader-planet { background-image: url('/images/loader/planet.webp'), radial-gradient(circle closest-side, #efefef 97%, transparent 98%); }
+/* The orbit is drawn in the globe's own pixels and scaled up with it, centred on the globe */
+.loader-orbit { position: absolute; left: calc(50% - 76px); bottom: calc(48 * var(--px) - 40px); width: 152px; height: 80px; transform: scale(var(--k)); }
+.loader-orbit-back { z-index: 0; }
+.loader-orbit-front { z-index: 3; clip-path: polygon(-12px 68.6px, 164px 11.4px, 164px 100px, -12px 100px); }
+.loader-orbit > svg { display: block; overflow: visible; }
+.loader-ring { stroke: rgba(255, 255, 255, 0.09); stroke-width: 0.8; }
+.loader-arc { stroke: #8cc0fc; stroke-width: 1.1; stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; animation: loader-draw 3s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+.loader-glow { stroke: #4a97f5; stroke-width: 4; stroke-opacity: 0.3; }
+.loader-craft { position: absolute; left: 0; top: 0; width: 22px; height: 11px; offset-rotate: 0deg; offset-distance: 0%; animation: loader-fly 3s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+.loader-craft svg { display: block; }
+html.light .loader-ring { stroke: rgba(0, 0, 0, 0.1); }
+.loader-star { position: absolute; width: 2px; height: 2px; background: #cfe6fb; opacity: 0.3; animation: loader-twinkle 3s ease-in-out infinite; }
+html.light .loader-star { background: #4a6f96; }
+/* Ready: the ring closes, the scene steps back, then the screen opens from the middle onto the page */
+@property --iris { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.loader-done { -webkit-mask-image: radial-gradient(circle at 50% 46%, transparent var(--iris), #000 calc(var(--iris) + 1px)); mask-image: radial-gradient(circle at 50% 46%, transparent var(--iris), #000 calc(var(--iris) + 1px)); animation: loader-iris 420ms cubic-bezier(0.6, 0, 0.4, 1) 240ms forwards; }
+.loader-done .loader-scene { animation: loader-away 200ms ease-in 220ms forwards; }
+.loader-done .loader-star { animation: loader-gone 160ms ease-in 180ms forwards; }
+
+@keyframes loader-spin { to { background-position: calc(-6912 * var(--px)) 0, 0 0; } }
+@keyframes loader-blink { 0%, 92% { opacity: 0; } 92.1%, 97% { opacity: 1; } 97.1% { opacity: 0; } }
+@keyframes loader-twinkle { 50% { opacity: 0.9; } }
+@keyframes loader-away { to { opacity: 0; transform: scale(1.3); } }
+@keyframes loader-gone { to { opacity: 0; } }
+@keyframes loader-draw { to { stroke-dashoffset: 8; } }
+@keyframes loader-fly { to { offset-distance: 92%; } }
+/* The fade at the end also covers browsers that cannot animate the circle */
+@keyframes loader-iris { 75% { opacity: 1; } to { --iris: 120vmax; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .loader-planet, .loader-blink, .loader-star { animation: none; }
+  .loader-arc { animation: none; stroke-dashoffset: 30; }
+  .loader-craft { animation: none; offset-distance: 70%; }
+  .loader-done { -webkit-mask-image: none; mask-image: none; animation: loader-gone 300ms forwards; }
+  .loader-done .loader-scene { animation: none; }
+}
 
 /* Theme switch: a quick crossfade (View Transitions API) */
 ::view-transition-old(root),
