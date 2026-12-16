@@ -95,7 +95,7 @@ export default function MobileDock({
         <div
           id="dock-music"
           inert={!musicOpen}
-          className={`theme-flip pointer-events-auto w-full max-w-[19.5rem] origin-bottom rounded-3xl bg-white p-3 shadow-2xl ring-1 ring-black/10 transition-[opacity,transform] duration-200 ${
+          className={`theme-flip pointer-events-auto w-full max-w-[19.5rem] origin-bottom rounded-3xl border border-white/15 bg-white/10 p-3 text-white shadow-2xl backdrop-blur-2xl backdrop-saturate-150 transition-[opacity,transform] duration-200 ${
             musicOpen ? 'translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-2 scale-95 opacity-0'
           }`}
         >

@@ -108,7 +108,7 @@ export default function MusicPanel({
 
   if (!count) {
     return (
-      <div className="flex h-[132px] items-center justify-center rounded-2xl bg-black/[0.06] px-4 text-center text-xs text-black/55">
+      <div className="flex h-[132px] items-center justify-center rounded-2xl bg-white/[0.08] px-4 text-center text-xs text-white/55">
         No tracks yet. Add audio files to public/music.
       </div>
     );
@@ -117,7 +117,7 @@ export default function MusicPanel({
   const pct = duration ? Math.min(100, (time / duration) * 100) : 0;
 
   return (
-    <div className="flex h-[132px] flex-col justify-between rounded-2xl bg-black/[0.06] p-3">
+    <div className="flex h-[132px] flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.08] p-3">
       <audio
         ref={audioRef}
         src={track.src}
@@ -143,21 +143,21 @@ export default function MusicPanel({
 
       {/* Now playing */}
       <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-black text-white">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-black">
           <WaveIcon playing={playing} className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-black">{track.title}</p>
-          <p className="truncate text-xs text-black/55">{track.artist ?? 'Mohabbat’s playlist'}</p>
+          <p className="truncate text-sm font-semibold text-white">{track.title}</p>
+          <p className="truncate text-xs text-white/55">{track.artist ?? 'Mohabbat’s playlist'}</p>
         </div>
-        <span className="shrink-0 text-[11px] tabular-nums text-black/45">
+        <span className="shrink-0 text-[11px] tabular-nums text-white/45">
           {index + 1}/{count}
         </span>
       </div>
 
       {/* Progress */}
       <div className="flex items-center gap-2">
-        <span className="w-8 text-right text-[10px] tabular-nums text-black/55">{fmt(time)}</span>
+        <span className="w-8 text-right text-[10px] tabular-nums text-white/55">{fmt(time)}</span>
         <input
           type="range"
           aria-label="Seek"
@@ -174,7 +174,7 @@ export default function MusicPanel({
             if (audioRef.current) audioRef.current.currentTime = t;
           }}
         />
-        <span className="w-8 text-[10px] tabular-nums text-black/55">{fmt(duration)}</span>
+        <span className="w-8 text-[10px] tabular-nums text-white/55">{fmt(duration)}</span>
       </div>
 
       {/* Controls */}
@@ -183,7 +183,7 @@ export default function MusicPanel({
           type="button"
           aria-label="Previous track"
           onClick={() => go(index - 1)}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-black/70 transition hover:bg-black/10 hover:text-black active:scale-90"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-white/75 transition hover:bg-white/10 hover:text-white active:scale-90"
         >
           <SkipBack className="h-[18px] w-[18px]" fill="currentColor" />
         </button>
@@ -191,7 +191,7 @@ export default function MusicPanel({
           type="button"
           aria-label={playing ? 'Pause' : 'Play'}
           onClick={toggle}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-black text-white transition hover:bg-black/85 active:scale-90"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition hover:bg-white/85 active:scale-90"
         >
           {playing ? (
             <Pause className="h-[18px] w-[18px]" fill="currentColor" />
@@ -203,7 +203,7 @@ export default function MusicPanel({
           type="button"
           aria-label="Next track"
           onClick={() => go(index + 1)}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-black/70 transition hover:bg-black/10 hover:text-black active:scale-90"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-white/75 transition hover:bg-white/10 hover:text-white active:scale-90"
         >
           <SkipForward className="h-[18px] w-[18px]" fill="currentColor" />
         </button>

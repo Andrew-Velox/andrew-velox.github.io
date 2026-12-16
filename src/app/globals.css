@@ -257,7 +257,7 @@ button:focus-visible > .project-preview .project-window {
   .pond-fade, .branch-sway { animation: none; }
 }
 
-/* Music seek bar (notch player). Colours are written pre-flip like the rest of the notch: black fill on a light track. */
+/* Music seek bar (notch player). Colours are written pre-flip like the rest of the notch: white fill on a faint track. */
 .seek-bar {
   -webkit-appearance: none;
   appearance: none;
@@ -269,12 +269,12 @@ button:focus-visible > .project-preview .project-window {
 .seek-bar::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(to right, #000 var(--seek, 0%), rgb(0 0 0 / 0.14) var(--seek, 0%));
+  background: linear-gradient(to right, #fff var(--seek, 0%), rgb(255 255 255 / 0.18) var(--seek, 0%));
 }
 .seek-bar::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(to right, #000 var(--seek, 0%), rgb(0 0 0 / 0.14) var(--seek, 0%));
+  background: linear-gradient(to right, #fff var(--seek, 0%), rgb(255 255 255 / 0.18) var(--seek, 0%));
 }
 .seek-bar::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -282,7 +282,7 @@ button:focus-visible > .project-preview .project-window {
   height: 12px;
   margin-top: -4px;
   border-radius: 50%;
-  background: #000;
+  background: #fff;
   border: 0;
   transition: transform 0.15s;
 }
@@ -290,11 +290,11 @@ button:focus-visible > .project-preview .project-window {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #000;
+  background: #fff;
   border: 0;
 }
 .seek-bar:active::-webkit-slider-thumb { transform: scale(1.25); }
-.seek-bar:focus-visible { outline: 2px solid rgb(0 0 0 / 0.4); outline-offset: 2px; border-radius: 999px; }
+.seek-bar:focus-visible { outline: 2px solid rgb(255 255 255 / 0.5); outline-offset: 2px; border-radius: 999px; }
 
 /* Weather emoji on the globe: positioned with CSS anchors, so only shown where those are supported */
 .globe-label { display: none; }

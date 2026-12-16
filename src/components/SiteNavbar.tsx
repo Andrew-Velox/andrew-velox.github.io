@@ -24,24 +24,26 @@ const COLLAPSED_W = 232;
 const EXPANDED_W = 392;
 const EAR = 20; // size of the concave "ear" corners that blend the notch into the screen edge
 
-// The notch's concave "ear": an anti-aliased SVG quarter-circle cut-out that melts the notch into the top edge
+// Frosted glass, shared by the notch body and its ears so they read as one pane
+const GLASS = 'bg-white/10 backdrop-blur-2xl backdrop-saturate-150';
+
+// The notch's concave "ear": glass clipped to a quarter-circle cut-out that melts the notch into the top edge,
+// with the same hairline as the notch's sides running along the curve
 function Ear({ side }: { side: 'left' | 'right' }) {
   const left = side === 'left';
-  const o = 0.5; // overlap under the notch body to avoid a hairline seam
-  const d = left
-    ? `M0 0 L${EAR + o} 0 L${EAR + o} ${EAR} A${EAR} ${EAR} 0 0 0 0 0 Z`
-    : `M${EAR} 0 L${-o} 0 L${-o} ${EAR} A${EAR} ${EAR} 0 0 1 ${EAR} 0 Z`;
+  const fill = left
+    ? `M0 0 H${EAR} V${EAR} A${EAR} ${EAR} 0 0 0 0 0 Z`
+    : `M${EAR} 0 H0 V${EAR} A${EAR} ${EAR} 0 0 1 ${EAR} 0 Z`;
+  const edge = left
+    ? `M0 0.5 A${EAR} ${EAR} 0 0 1 ${EAR + 0.5} ${EAR}`
+    : `M${EAR} 0.5 A${EAR} ${EAR} 0 0 0 -0.5 ${EAR}`;
   return (
-    <svg
-      aria-hidden
-      width={EAR}
-      height={EAR}
-      viewBox={`0 0 ${EAR} ${EAR}`}
-      className="absolute top-0 overflow-visible"
-      style={left ? { left: -EAR } : { right: -EAR }}
-    >
-      <path d={d} fill="#fff" />
-    </svg>
+    <span aria-hidden className="pointer-events-none absolute top-0" style={{ width: EAR, height: EAR, [left ? 'left' : 'right']: -EAR }}>
+      <span className={`absolute inset-0 ${GLASS}`} style={{ clipPath: `path('${fill}')` }} />
+      <svg width={EAR} height={EAR} viewBox={`0 0 ${EAR} ${EAR}`} className="absolute inset-0 overflow-visible" fill="none">
+        <path d={edge} className="stroke-white/15" />
+      </svg>
+    </span>
   );
 }
 
@@ -230,7 +232,7 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                 e.stopPropagation();
               }
             }}
-            className={`touch-pan-y select-none overflow-clip bg-white transition-[border-radius] duration-300 ${
+            className={`touch-pan-y select-none overflow-clip text-white transition-[border-radius] duration-300 ${GLASS} ${
               open ? 'rounded-b-[1.5rem]' : 'rounded-b-[1.0rem]'
             }`}
           >
@@ -245,7 +247,7 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                   }
                 }}
                 aria-label="Home"
-                className={`block shrink-0 overflow-hidden rounded-full ring-1 ring-black/20 transition-all duration-300 hover:scale-105 ${
+                className={`block shrink-0 overflow-hidden rounded-full ring-1 ring-white/25 transition-all duration-300 hover:scale-105 ${
                   open ? 'h-9 w-9 sm:h-10 sm:w-10' : 'h-7 w-7 sm:h-8 sm:w-8'
                 }`}
               >
@@ -270,10 +272,10 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                       transition={{ duration: 0.15 }}
                       className="block"
                     >
-                      <span className="block truncate text-sm font-semibold leading-tight text-black">
+                      <span className="block truncate text-sm font-semibold leading-tight text-white">
                         {page === 1 ? 'Music' : 'Mohabbat'}
                       </span>
-                      <span className="block truncate text-xs leading-tight text-black/50">
+                      <span className="block truncate text-xs leading-tight text-white/55">
                         {page === 1 ? (playing ? 'Now playing' : 'Playlist') : 'Software Engineer'}
                       </span>
                     </motion.span>
@@ -284,7 +286,7 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.15 }}
-                      className="block truncate text-[13px] font-medium text-black/90"
+                      className="block truncate text-[13px] font-medium text-white/90"
                     >
                       {label}
                     </motion.span>
@@ -305,7 +307,7 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                       <button
                         type="button"
                         onClick={() => setPage(0)}
-                        className="flex h-8 items-center gap-1.5 rounded-full bg-black px-3.5 text-xs font-semibold text-white transition-colors hover:bg-black/85"
+                        className="flex h-8 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-black transition-colors hover:bg-white/85"
                       >
                         <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
                         Menu
@@ -314,7 +316,7 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                       <button
                         type="button"
                         onClick={() => setPage(1)}
-                        className="flex h-8 items-center gap-1.5 rounded-full bg-black px-3.5 text-xs font-semibold text-white transition-colors hover:bg-black/85"
+                        className="flex h-8 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-black transition-colors hover:bg-white/85"
                       >
                         <WaveIcon playing={playing} className="h-3.5 w-3.5" />
                         Music
@@ -338,12 +340,12 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                         setPage(1);
                         setOpen(true);
                       }}
-                      className="flex h-6 w-6 items-center justify-center rounded-full text-black/80 transition-transform hover:scale-110 hover:text-black"
+                      className="flex h-6 w-6 items-center justify-center rounded-full text-white/80 transition-transform hover:scale-110 hover:text-white"
                     >
                       <WaveIcon playing={playing} className="h-4 w-4" />
                     </button>
                     <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6 shrink-0 -rotate-90">
-                      <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(0,0,0,0.15)" strokeWidth="2.5" />
+                      <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="2.5" />
                       <motion.circle
                         cx="12"
                         cy="12"
@@ -387,8 +389,8 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                               onClick={() => setOpen(false)}
                               className={`flex h-[3.4rem] flex-col items-center justify-center gap-1 rounded-xl text-[10px] sm:h-[4.25rem] sm:gap-1.5 sm:rounded-2xl sm:text-[11px] font-medium transition-colors ${
                                 on
-                                  ? 'bg-black text-white'
-                                  : 'bg-black/[0.06] text-black/70 hover:bg-black/[0.12] hover:text-black'
+                                  ? 'bg-white text-black'
+                                  : 'border border-white/10 bg-white/[0.08] text-white/75 hover:bg-white/[0.16] hover:text-white'
                               }`}
                             >
                               <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" strokeWidth={1.75} aria-hidden />
@@ -419,13 +421,22 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                     aria-label={name}
                     onClick={() => setPage(i as 0 | 1)}
                     className={`h-1.5 rounded-full transition-all duration-300 ${
-                      page === i ? 'w-4 bg-black/70' : 'w-1.5 bg-black/20 hover:bg-black/35'
+                      page === i ? 'w-4 bg-white/80' : 'w-1.5 bg-white/25 hover:bg-white/45'
                     }`}
                   />
                 ))}
               </div>
             </motion.div>
           </motion.nav>
+
+          {/* Hairline round the sides and bottom; it starts where the ears' curves end */}
+          <span
+            aria-hidden
+            className={`pointer-events-none absolute inset-x-0 bottom-0 border-x border-b border-white/15 transition-[border-radius] duration-300 ${
+              open ? 'rounded-b-[1.5rem]' : 'rounded-b-[1.0rem]'
+            }`}
+            style={{ top: EAR }}
+          />
         </motion.div>
       </header>
 
