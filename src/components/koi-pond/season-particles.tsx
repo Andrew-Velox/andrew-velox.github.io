@@ -76,7 +76,7 @@ export default function SeasonParticles() {
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let particles: Particle[] = [];
+    const particles: Particle[] = [];
 
     const spawn = (anywhere: boolean): Particle => {
       const [min, max] = SIZE[season];

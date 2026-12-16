@@ -24,7 +24,7 @@ export class Water {
   private cur = new Float32Array(0);
   private prev = new Float32Array(0);
   private image: ImageData | null = null;
-  private pixels = new Uint32Array(0);
+  private pixels: Uint32Array<ArrayBufferLike> = new Uint32Array(0);
   private surface: HTMLCanvasElement | null = null;
   private surfaceCtx: CanvasRenderingContext2D | null = null;
 
