@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { inkToggle, warmInk } from '../lib/inkTransition';
+import { toggleTheme } from '../lib/toggleTheme';
 
 // A real hanging pull-cord: a Verlet rope (gravity, damping, distance constraints) with the
 // handle at the free end. Grab the handle and pull; the cord swings and bounces back like a
@@ -34,17 +34,7 @@ export default function ThemeSwitch() {
   const target = useRef({ x: AX, y: LEN });
   const calm = useRef(0);
 
-  const toggle = () => {
-    const swap = () => {
-      const next = !document.documentElement.classList.contains('light');
-      document.documentElement.classList.toggle('light', next);
-      setLight(next);
-      try {
-        localStorage.setItem('theme', next ? 'light' : 'dark');
-      } catch {}
-    };
-    inkToggle(swap);
-  };
+  const toggle = () => toggleTheme(setLight);
 
   const draw = () => {
     const p = pts.current;
@@ -134,11 +124,6 @@ export default function ThemeSwitch() {
   useEffect(() => {
     pts.current = Array.from({ length: N }, (_, i) => ({ x: AX, y: i * SEG, px: AX, py: i * SEG }));
     setLight(document.documentElement.classList.contains('light'));
-    // Pre-render the ink from where the pull-cord handle hangs at rest.
-    warmInk(() => {
-      const b = boxRef.current?.getBoundingClientRect();
-      return b ? { x: b.left + AX, y: b.top + LEN } : { x: window.innerWidth - 30, y: 58 };
-    });
     draw();
     // A small nudge after load so it visibly swings and invites a pull
     const t = window.setTimeout(() => {

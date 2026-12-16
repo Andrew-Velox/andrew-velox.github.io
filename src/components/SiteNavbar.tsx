@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import { Activity, Briefcase, GitMerge, Layers, LayoutGrid, Sparkles, Trophy } from 'lucide-react';
 import ThemeSwitch from './ThemeSwitch';
+import { LIGHT_MODE_ENABLED } from '../lib/toggleTheme';
 import MusicPanel, { WaveIcon, type Track } from './MusicPlayer';
 
 // Order matches the sections on the home page; ids are set on those <section>s.
@@ -195,7 +196,7 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
     <>
       <header className="theme-flip pointer-events-none fixed inset-x-0 top-0 z-[70] flex justify-center">
         {/* Theme pull-cord: hangs from the top-right corner of the screen (before the notch, so an open notch overlaps it) */}
-        <ThemeSwitch />
+        {LIGHT_MODE_ENABLED && <ThemeSwitch />}
 
         <motion.div
           ref={boxRef}
