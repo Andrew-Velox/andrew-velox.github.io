@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Image from 'next/image';
+import { motion, useReducedMotion } from 'framer-motion';
+import { gradientFor } from './Carousel3D';
 
 export type Category = 'web' | 'tools' | 'extension';
 
@@ -15,6 +17,12 @@ export interface Project {
   github?: string;
   image?: string;
 }
+
+const categoryLabels: Record<Category, string> = {
+  web: 'Web',
+  tools: 'Tool',
+  extension: 'Extension',
+};
 
 // Formal kanji numerals — the style used on official documents & seals
 const kanjiNumerals = ['壱', '弐', '参', '四', '伍', '六', '七', '八', '九', '拾'];
@@ -40,134 +48,171 @@ function unlockScroll() {
   }
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 interface ProjectModalProps {
   project: Project | null;
   onClose: () => void;
 }
 
 export default function ProjectModal({ project, onClose }: ProjectModalProps) {
+  const reduceMotion = useReducedMotion();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Scroll lock, Escape to close, and a simple focus trap.
   useEffect(() => {
     if (!project) return;
     lockScroll();
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !panelRef.current) return;
+      const items = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
+
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       unlockScroll();
+      previouslyFocused?.focus?.();
     };
-  }, [project, onClose]);
+  }, [project]);
 
   if (!project) return null;
 
   const kanji = kanjiNumerals[project.id - 1] ?? String(project.id);
+  const [c1, c2] = gradientFor(project.title);
+  const duration = reduceMotion ? 0 : 0.28;
 
   return (
     <div
-      className="theme-flip fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
+      className="theme-flip fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"
     >
-      <div
-        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+      <motion.div
+        className="absolute inset-0 bg-black/80 backdrop-blur-md"
         onClick={onClose}
         aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration }}
       />
 
-      <div className="relative z-10 w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-white/15 bg-[#0e0e0e] shadow-2xl">
-        <span className="absolute top-3 left-3 w-3 h-3 border-t border-l border-white/30 pointer-events-none" />
-        <span className="absolute top-3 right-3 w-3 h-3 border-t border-r border-white/30 pointer-events-none" />
-        <span className="absolute bottom-3 left-3 w-3 h-3 border-b border-l border-white/30 pointer-events-none" />
-        <span className="absolute bottom-3 right-3 w-3 h-3 border-b border-r border-white/30 pointer-events-none" />
-
+      <motion.div
+        ref={panelRef}
+        className="relative z-10 grid max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl border border-white/10 bg-[#0e0e0e] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] md:grid-cols-[1.1fr_1fr] md:overflow-hidden"
+        initial={{ opacity: 0, y: reduceMotion ? 0 : 24, scale: reduceMotion ? 1 : 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {/* Close */}
         <button
+          ref={closeRef}
           type="button"
           onClick={onClose}
           aria-label="Close project details"
-          className="absolute top-4 right-4 z-20 w-10 h-10 flex items-center justify-center border border-white/20 text-gray-300 hover:text-white hover:border-white/50 transition-colors bg-black/40"
+          className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/80 backdrop-blur transition-colors hover:border-white/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
         >
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
 
-        {project.image && (
-          <div className="relative w-full aspect-[2/1] bg-[#111] border-b border-white/10">
+        {/* Visual */}
+        <div className="relative aspect-[16/10] w-full bg-[#111] md:aspect-auto md:min-h-[32rem]">
+          {project.image && (
             <Image
               src={project.image}
               alt={project.title}
               fill
+              sizes="(min-width: 768px) 55vw, 100vw"
               className="object-cover"
               priority
             />
-            <div
-              className="absolute top-4 left-4 flex items-center justify-center w-12 h-12 border-2 border-red-600/80 text-red-500 bg-[#0e0e0e]/80 backdrop-blur-sm text-xl font-bold select-none"
-              aria-hidden="true"
-            >
-              {kanji}
-            </div>
-            <div className="absolute bottom-4 left-4 px-2.5 py-1 border border-white/30 text-[0.65rem] tracking-[0.3em] uppercase font-mono text-white bg-black/50 backdrop-blur-sm">
-              {project.category}
-            </div>
+          )}
+          <div
+            aria-hidden
+            className="absolute inset-0"
+            style={{
+              background: `linear-gradient(to top, #0e0e0ecc 0%, transparent 45%), linear-gradient(135deg, ${c1}22, transparent 55%)`,
+            }}
+          />
+          <div
+            className="absolute left-4 top-4 flex h-12 w-12 select-none items-center justify-center rounded-lg border-2 border-red-600/80 bg-[#0e0e0e]/80 text-xl font-bold text-red-500 backdrop-blur-sm"
+            aria-hidden="true"
+          >
+            {kanji}
           </div>
-        )}
+          <span className="absolute bottom-4 left-4 rounded-full border border-white/20 bg-black/55 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
+            {categoryLabels[project.category] ?? project.category}
+          </span>
+        </div>
 
-        <div className="p-8 md:p-10">
-          <div className="flex items-baseline gap-3 mb-5">
-            <span className="font-mono text-xs text-red-600/80">
-              {String(project.id).padStart(2, '0')} /
-            </span>
-            <h2
-              id="project-modal-title"
-              className="text-3xl md:text-4xl font-bold text-white tracking-tight"
-            >
-              {project.title}
-            </h2>
-          </div>
+        {/* Details */}
+        <div className="flex flex-col p-7 sm:p-9 md:overflow-y-auto">
+          <span
+            aria-hidden
+            className="mb-4 block h-[3px] w-12 rounded-full"
+            style={{ background: `linear-gradient(90deg, ${c1}, ${c2})` }}
+          />
 
-          <div className="h-px w-16 bg-red-600 mb-6" />
+          <h2
+            id="project-modal-title"
+            className="pr-12 font-serif text-3xl font-semibold leading-tight tracking-tight text-white md:text-4xl"
+          >
+            {project.title}
+          </h2>
 
-          <p className="text-gray-300 leading-relaxed text-base mb-8">
-            {project.description}
-          </p>
+          <p className="mt-5 max-w-prose text-base leading-relaxed text-white/70">{project.description}</p>
 
-          <div className="flex flex-wrap gap-2 mb-8">
-            {project.tags.map((tag, index) => (
-              <span
-                key={index}
-                className="text-[0.7rem] tracking-wide px-2.5 py-1 border border-white/25 text-gray-200 font-mono uppercase"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
+          {project.tags.length > 0 && (
+            <ul className="mt-7 flex flex-wrap gap-2" aria-label="Technologies used">
+              {project.tags.map((tag) => (
+                <li
+                  key={tag}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-sm text-white/85"
+                >
+                  <span
+                    aria-hidden
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}
+                  />
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          )}
 
-          <div className="flex flex-wrap items-center gap-4 pt-6 border-t border-white/15">
+          <div className="mt-auto flex flex-wrap items-center gap-3 pt-9">
             {project.link && (
               <a
                 href={project.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 border border-red-600/70 text-red-400 hover:text-white hover:bg-red-600/20 transition-colors font-mono text-xs uppercase tracking-[0.25em]"
+                className="inline-flex items-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(220,38,38,0.8)] transition-colors hover:bg-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
+                Visit live site
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -175,7 +220,6 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                     d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
                   />
                 </svg>
-                View Live
               </a>
             )}
             {project.github && (
@@ -183,32 +227,28 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                 href={project.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 border border-white/30 text-gray-200 hover:text-white hover:border-white/60 transition-colors font-mono text-xs uppercase tracking-[0.25em]"
+                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.05] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
               >
-                <svg
-                  className="w-4 h-4"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                >
+                <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
                   <path
                     fillRule="evenodd"
                     clipRule="evenodd"
                     d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.17 6.839 9.49.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.167 22 16.418 22 12c0-5.523-4.477-10-10-10z"
                   />
                 </svg>
-                GitHub
+                Source code
               </a>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="ml-auto font-mono text-[0.65rem] tracking-widest text-gray-500 hover:text-white transition-colors"
+              className="ml-auto rounded-full px-3 py-2 text-sm text-white/50 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
             >
-              閉じる ✕
+              閉じる
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
