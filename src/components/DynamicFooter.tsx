@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { FooterLink } from './FooterLink';
 import { socialLinks } from './socialLinks';
 import SakuraTree from './SakuraTree';
@@ -23,54 +23,37 @@ export default function DynamicFooter() {
               Have a project in mind?
             </p>
 
-            {/* Small screens: plain heading, the button below does the linking */}
-            <h2 className="mt-5 whitespace-nowrap text-[clamp(3.25rem,11vw,7.5rem)] font-semibold leading-[0.9] tracking-[-0.075em] sm:hidden">
+            <h2 className="mt-5 whitespace-nowrap text-[clamp(3.25rem,11vw,7.5rem)] font-semibold leading-[0.9] tracking-[-0.075em]">
               Let&apos;s <span className="font-serif font-normal italic">talk</span>
             </h2>
-
-            <a
-              href="/contact"
-              className="group mt-5 hidden max-w-full items-center gap-4 sm:inline-flex"
-              aria-label="Let's talk about your project"
-            >
-              <h2 className="whitespace-nowrap text-[clamp(3.25rem,11vw,7.5rem)] font-semibold leading-[0.9] tracking-[-0.075em]">
-                Let&apos;s <span className="font-serif font-normal italic">talk</span>
-              </h2>
-              <ArrowUpRight
-                className="h-10 w-10 shrink-0 opacity-35 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:opacity-80"
-                aria-hidden="true"
-              />
-            </a>
 
             <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed opacity-60 sm:mt-8 sm:text-base">
               Building things for the web, exploring ideas, and figuring things out along the way.
             </p>
 
-            {/* Small screens have no sticky bar, so the links and counter live here */}
-            <div className="sm:hidden">
-              <div className="mt-8 flex flex-col items-center gap-4">
-                <a href="/contact" className="btn-rim btn-rim-blue">
-                  Get in touch
-                  <ArrowRight className="btn-rim-arrow h-4 w-4" aria-hidden="true" />
-                </a>
+            {/* Small screens have no sticky bar, so the visitor counter lives here */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={COUNTER_URL} alt="Visitor count" loading="lazy" className="pointer-events-none relative z-10 mx-auto -mb-0.5 mt-6 h-10 w-auto object-contain sm:hidden" />
+            <div className="flex flex-col items-center gap-4 sm:mt-8">
+              <a href="/contact" className="btn-rim btn-rim-blue">
+                Get in touch
+                <ArrowRight className="btn-rim-arrow h-4 w-4" aria-hidden="true" />
+              </a>
 
-                <div className="flex items-center gap-2">
-                  {socialLinks.map((link) => (
-                    <FooterLink
-                      key={link.label}
-                      {...link}
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 min-[380px]:h-11 min-[380px]:w-11"
-                    />
-                  ))}
-                </div>
+              <div className="flex items-center gap-2">
+                {socialLinks.map((link) => (
+                  <FooterLink
+                    key={link.label}
+                    {...link}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 hover:bg-white/10 min-[380px]:h-11 min-[380px]:w-11"
+                  />
+                ))}
               </div>
-
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={COUNTER_URL} alt="Visitor count" loading="lazy" className="mx-auto mt-8 h-10 w-auto object-contain" />
             </div>
+
           </div>
 
-          <div data-footer-globe="" className="relative mt-2 w-full sm:-mb-16 sm:mt-0 sm:overflow-hidden">
+          <div data-footer-globe="" className="relative mt-2 w-full sm:-mb-16 sm:overflow-hidden">
             <DitherGlobe />
 
             <p className="footer-glass absolute bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-black/60 px-3 py-1 text-[11px] text-white/80 backdrop-blur-md sm:hidden">
