@@ -17,9 +17,10 @@ const SPIN_START = 0.1;
 const SPIN = 0.000018;
 const MAX_STEP_MS = 100;
 const STEPS_PER_MAP_PIXEL = 4;
-// Pulling past the end of the page opens the whole globe. Nothing moves until the pull is this long.
-const WHEEL_PULL = 900; // wheel or trackpad distance needed
-const TOUCH_PULL = 280; // finger distance needed
+// Pulling past the end of the page opens the whole globe. A shorter pull gives a little, then springs back.
+const WHEEL_PULL = 900; // wheel or trackpad distance needed to open
+const TOUCH_PULL = 280; // finger distance needed to open
+const GIVE = 0.14; // how far it comes up just short of opening (1 would be fully open)
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -36,7 +37,7 @@ const TILT = Math.atan2(0.75, 0.66); // how far the north pole leans away at res
 const MAX_TILT = 1.45;
 const GLIDE_MS = 420; // how quickly a flick runs out
 
-const PALETTE: ColorName[] = ['deep', 'ocean', 'light', 'cloud'];
+const PALETTE: ColorName[] = ['deep', 'ocean', 'light'];
 const LAND = landPolygons as unknown as LandPolygon[];
 
 let landMask: Uint8Array | null = null;
@@ -88,17 +89,10 @@ function getWorldTexture() {
       const longitude = ((column + 0.5) / MAP_W - 0.5) * TWO_PI;
       const index = row * MAP_W + column;
       const isLand = land[index] === 1;
-      const clouds =
-        Math.sin(longitude * 14 + Math.sin(latitude * 17) * 1.7) +
-        Math.sin(latitude * 36 + longitude * 5) * 0.65 +
-        Math.sin(longitude * 31 - latitude * 23) * 0.3 +
-        Math.sin(longitude * 71 + latitude * 53) * 0.16;
       const terrain = Math.sin(longitude * 24) * Math.sin(latitude * 29) * 0.05;
 
-      detail[index] =
-        (isLand ? 0.12 + terrain : 0) +
-        Math.max(0, Math.min(0.12, (clouds - 0.8) * 0.12));
-      flags[index] = (isLand ? 1 : 0) | (clouds > 1.5 ? 2 : 0);
+      detail[index] = isLand ? 0.12 + terrain : 0;
+      flags[index] = isLand ? 1 : 0;
     }
   }
 
@@ -264,12 +258,7 @@ export default function DitherGlobe() {
 
         const flags = texture.flags[mapIndex];
         const shade = Math.floor(brightness * 3 + cutoff);
-        const level =
-          flags & 2 && light[index] > 0.58
-            ? 3
-            : flags & 1
-              ? Math.min(2, Math.max(1, shade + 1))
-              : Math.min(1, shade);
+        const level = flags & 1 ? Math.min(2, Math.max(1, shade + 1)) : Math.min(1, shade);
         pixels[positions[index]] = colors[level];
       }
 
@@ -407,6 +396,7 @@ export default function DitherGlobe() {
     let wheelFromEnd = false;
     let settle = 0;
     let touchStart: number | null = null;
+    let pinned = false; // keep the end of the page in view while the globe grows
 
     const atEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
 
@@ -421,15 +411,19 @@ export default function DitherGlobe() {
     const moveTo = (next: number) => {
       target = next;
       cancelAnimationFrame(easing);
-      if (reducedMotion.matches) return apply(target);
+      // It grows downwards, so without this the movement would happen below the screen
+      const pin = () => pinned && window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+      if (reducedMotion.matches) {
+        apply(target);
+        return void pin();
+      }
       let previous = performance.now();
       const step = (time: number) => {
         const k = 1 - Math.exp(-Math.max(0, time - previous) / 120);
         previous = time;
         const value = Math.abs(target - open) < 0.002 ? target : open + (target - open) * k;
         apply(value);
-        // Stay at the end of the page while it grows
-        if (opened) window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+        pin();
         if (value !== target) easing = requestAnimationFrame(step);
       };
       easing = requestAnimationFrame(step);
@@ -437,11 +431,28 @@ export default function DitherGlobe() {
 
     const reveal = () => {
       opened = true;
+      pinned = true;
       moveTo(1);
+    };
+
+    /** A pull that is not long enough yet: it comes up a little, stiffer the further it gets */
+    const give = (progress: number) => {
+      if (reducedMotion.matches) return;
+      pinned = true;
+      moveTo(GIVE * (1 - (1 - progress) ** 2));
+    };
+
+    /** Let go too early: back to how it was */
+    const springBack = () => {
+      pull = 0;
+      if (opened) return;
+      pinned = false;
+      if (target) moveTo(0);
     };
 
     const close = () => {
       opened = false;
+      pinned = false;
       pull = 0;
       moveTo(0);
     };
@@ -455,12 +466,14 @@ export default function DitherGlobe() {
         if (delta < -20) close();
         return;
       }
-      if (delta <= 0 || !wheelFromEnd) return;
+      if (delta < 0) return springBack();
+      if (!wheelFromEnd) return;
       pull += delta;
       if (pull >= WHEEL_PULL) reveal();
-      // Pausing starts the count again
+      else give(pull / WHEEL_PULL);
+      // Stop scrolling and it drops back, and the count starts again
       window.clearTimeout(settle);
-      settle = window.setTimeout(() => (pull = 0), 600);
+      settle = window.setTimeout(springBack, 450);
     };
 
     const onTouchStart = (e: TouchEvent) => {
@@ -474,9 +487,12 @@ export default function DitherGlobe() {
       if (opened) {
         if (distance < -70) close();
       } else if (distance >= TOUCH_PULL) reveal();
+      else if (distance > 0) give(distance / TOUCH_PULL);
+      else springBack();
     };
     const onTouchEnd = () => {
       touchStart = null;
+      springBack();
     };
 
     window.addEventListener('wheel', onWheel, { passive: true });
@@ -496,6 +512,7 @@ export default function DitherGlobe() {
       // Scrolled away: fold it back while nobody is looking
       if (!visible && opened) {
         opened = false;
+        pinned = false;
         cancelAnimationFrame(easing);
         target = 0;
         apply(0);
