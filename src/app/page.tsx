@@ -23,6 +23,7 @@ import { projects } from '../data/projects';
 import ActivitiesTimeline from '../components/AchievementsTimeline';
 import TrafficInsights from '../components/TrafficInsights';
 import PageContentsNav from '../components/PageContentsNav';
+import SkillRing from '../components/SkillRing';
 
 const GITHUB_USER = 'Andrew-Velox';
 
@@ -269,29 +270,8 @@ export default function NewHome() {
 
         <section id="skills" className="mt-8 scroll-mt-16">
           <SectionHeading icon={Sparkles}>Skills</SectionHeading>
-          <div className="mt-4 divide-y divide-dotted divide-white/20">
-            {skillGroups.map((g) => (
-              <div key={g.title} className="py-5 first:pt-2 last:pb-0 sm:flex sm:items-start sm:gap-6">
-                <h3 className="mb-3 sm:mb-0 sm:w-32 sm:shrink-0 sm:pt-1.5 font-mono text-xs sm:text-sm uppercase tracking-widest text-white/50">
-                  {g.title}
-                </h3>
-                <ul className="flex flex-wrap gap-2.5">
-                  {g.items.map((it) => (
-                    <li
-                      key={it.label}
-                      className="group flex items-center gap-2 rounded-md bg-white/5 px-3 py-1.5 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                    >
-                      {it.icon && (
-                        <span className="text-base transition-transform group-hover:scale-110" style={{ color: it.color }}>
-                          {it.icon}
-                        </span>
-                      )}
-                      {it.label}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <div className="mt-6">
+            <SkillRing groups={skillGroups} />
           </div>
         </section>
 
