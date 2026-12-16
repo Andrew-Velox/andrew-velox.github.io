@@ -80,8 +80,8 @@ function Leaves({ i }: { i: number }) {
     <g>
       {[-35, 25, 85].map((deg, j) => (
         <g key={deg} transform={`rotate(${deg + i * 17}) scale(${j === 1 ? 1 : 0.85})`}>
-          <path d={LEAF_D} fill={j === 1 ? "#7FAE6E" : "#5E8F5A"} />
-          <path d="M1 0 Q7 -0.6 12.5 0" fill="none" stroke="#D5E7C8" strokeWidth="0.45" opacity="0.7" />
+          <path d={LEAF_D} fill={j === 1 ? "#6FA8E6" : "#4A83C6"} />
+          <path d="M1 0 Q7 -0.6 12.5 0" fill="none" stroke="#D6E9FB" strokeWidth="0.45" opacity="0.7" />
         </g>
       ))}
     </g>
@@ -95,8 +95,8 @@ function Camellia({ i }: { i: number }) {
     <g>
       {[i * 37 - 20, i * 37 + 160].map((deg) => (
         <g key={deg} transform={`rotate(${deg})`}>
-          <path d={LEAF_D} fill="#2F5A3C" transform="scale(0.95)" />
-          <path d="M2 -0.4 Q7 -2 11 -0.6" fill="none" stroke="#8FBE9A" strokeWidth="0.5" opacity="0.6" />
+          <path d={LEAF_D} fill="#1F4E86" transform="scale(0.95)" />
+          <path d="M2 -0.4 Q7 -2 11 -0.6" fill="none" stroke="#8CC0FC" strokeWidth="0.5" opacity="0.6" />
         </g>
       ))}
       {AROUND.map((deg) => (
@@ -158,7 +158,7 @@ export default function Branch({ season }: { season: Season | null }) {
     >
       <g className="branch-sway">
         {/* The limb's shadow on the water below */}
-        <g transform="translate(7 15)" fill="rgb(20 50 50 / 0.13)" style={{ filter: "blur(2.5px)" }}>
+        <g transform="translate(7 15)" fill="rgb(10 30 60 / 0.16)" style={{ filter: "blur(2.5px)" }}>
           {WOOD.map((d) => (
             <path key={d} d={d} />
           ))}
@@ -188,7 +188,7 @@ export default function Branch({ season }: { season: Season | null }) {
               cx={x}
               cy={y}
               r="2.2"
-              fill={season === "spring" ? SAKURA[0] : season === "winter" ? TSUBAKI[0] : "#7FAE6E"}
+              fill={season === "spring" ? SAKURA[0] : season === "winter" ? TSUBAKI[0] : "#6FA8E6"}
             />
           ))}
 

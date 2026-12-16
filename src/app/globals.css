@@ -235,15 +235,15 @@ button:focus-visible > .project-preview .project-window {
 
 /* Interactive koi pond adapted from im-shadowpool/my-portfolio. */
 .koi-pond {
-  --water: 17 29 27;
+  --water: 14 30 54;
   --line: 237 234 227;
   --paper: 19 19 17;
   --ink: 237 234 227;
   --matcha: 110 196 142;
   background-image:
-    radial-gradient(ellipse at 18% 12%, rgb(48 103 89 / 24%), transparent 42%),
-    radial-gradient(ellipse at 84% 76%, rgb(19 73 66 / 28%), transparent 46%),
-    linear-gradient(145deg, #102321 0%, #0b181a 50%, #0b2020 100%);
+    radial-gradient(ellipse at 18% 12%, rgb(45 110 190 / 26%), transparent 42%),
+    radial-gradient(ellipse at 84% 76%, rgb(24 78 150 / 30%), transparent 46%),
+    linear-gradient(145deg, #10274a 0%, #0a1730 50%, #0c2145 100%);
 }
 .dots-b {
   border-top: 1px dotted rgb(var(--line) / 0.22);

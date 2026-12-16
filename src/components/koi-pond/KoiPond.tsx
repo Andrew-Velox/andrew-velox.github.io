@@ -130,7 +130,7 @@ function seedFloaters(season: Season, width: number, height: number): Floater[] 
 }
 
 const padColor = (season: Season | null, dark: boolean) =>
-  season === "autumn" ? (dark ? "#6E6838" : "#A39A55") : dark ? "#3F6048" : "#6F9B63";
+  season === "autumn" ? (dark ? "#3E5478" : "#7C93B8") : dark ? "#2F5F9A" : "#5B93CF";
 
 function drawFloater(ctx: CanvasRenderingContext2D, f: Floater, dark: boolean, season: Season | null, lowPower: boolean) {
   const ease = 1 - Math.pow(1 - f.land, 3);
@@ -148,7 +148,7 @@ function drawFloater(ctx: CanvasRenderingContext2D, f: Floater, dark: boolean, s
     ctx.arc(0, 0, f.r, 0.28, TAU - 0.28);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = dark ? "rgba(255,255,255,0.12)" : "rgba(30,50,30,0.2)";
+    ctx.strokeStyle = dark ? "rgba(255,255,255,0.12)" : "rgba(20,45,80,0.2)";
     ctx.lineWidth = 0.6;
     for (let a = 0.8; a < TAU - 0.5; a += 0.9) {
       ctx.beginPath();
@@ -196,7 +196,7 @@ function drawFloater(ctx: CanvasRenderingContext2D, f: Floater, dark: boolean, s
     ctx.scale(f.r, f.r);
     // Canvas shadows are costly, so slower devices go without.
     if (!lowPower) {
-      ctx.shadowColor = dark ? "rgba(0,0,0,0.5)" : "rgba(30,50,50,0.25)";
+      ctx.shadowColor = dark ? "rgba(0,0,0,0.5)" : "rgba(25,45,70,0.25)";
       ctx.shadowBlur = 3;
       ctx.shadowOffsetY = 1;
     }
@@ -564,7 +564,7 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
 
       for (const r of s.ripples) {
         ctx.lineWidth = 0.9;
-        ctx.strokeStyle = dark ? `rgba(0, 0, 0, ${0.25 * r.life})` : `rgba(40, 72, 62, ${0.2 * r.life})`;
+        ctx.strokeStyle = dark ? `rgba(0, 0, 0, ${0.25 * r.life})` : `rgba(36, 66, 104, ${0.2 * r.life})`;
         ctx.beginPath();
         ctx.arc(r.x + 0.8, r.y + 0.8, r.r, 0, TAU);
         ctx.stroke();

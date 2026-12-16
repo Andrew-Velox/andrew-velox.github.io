@@ -82,11 +82,11 @@ export function PondWaves() {
   const shade = `${id}shade`;
   return (
     <svg className="pond-net pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
-      {/* Teal light on dark water, white light by day */}
+      {/* Blue light on dark water, white light by day */}
       <style>{".light .pond-net{--net:255 255 255}"}</style>
       <defs>
         <pattern id={net} width={TILE_W} height={TILE_H} patternUnits="userSpaceOnUse">
-          <g fill="none" strokeLinejoin="round" style={{ stroke: "rgb(var(--net, 84 160 142))" }}>
+          <g fill="none" strokeLinejoin="round" style={{ stroke: "rgb(var(--net, 74 151 245))" }}>
             {/* Wide faint strokes under a thin one make a soft glow */}
             <path d={NET} strokeWidth="9" strokeOpacity="0.05" />
             <path d={NET} strokeWidth="4" strokeOpacity="0.09" />

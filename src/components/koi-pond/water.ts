@@ -13,8 +13,8 @@ const STILL = 0.001;
 /** One pixel packed for a Uint32 view of ImageData (little-endian: ABGR). */
 const rgb = (r: number, g: number, b: number) => (b << 16) | (g << 8) | r;
 const LIGHT = rgb(255, 255, 255);
-const SHADE_DARK = rgb(0, 8, 10);
-const SHADE_DAY = rgb(20, 48, 44);
+const SHADE_DARK = rgb(0, 5, 14);
+const SHADE_DAY = rgb(20, 40, 70);
 
 export class Water {
   /** Size of one simulation cell in CSS pixels. */
