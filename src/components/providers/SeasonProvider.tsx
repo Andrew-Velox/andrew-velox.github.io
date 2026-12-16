@@ -1,48 +1,34 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { SEASONS, seasonFor, type Season } from "../../lib/season";
+
+/** How long the pond stays in one season before moving to the next. */
+const SEASON_SECONDS = 30;
 
 type SeasonContextType = {
   /** Season being shown; null until mounted, since the page is prerendered. */
   season: Season | null;
-  /** Today's real season. */
-  actual: Season | null;
-  cycle: () => void;
 };
 
 const SeasonContext = createContext<SeasonContextType | null>(null);
-const STORAGE_KEY = "season-preview";
 
+/** Starts on today's real season, then moves through the others on its own. */
 export default function SeasonProvider({ children }: { children: React.ReactNode }) {
-  const [actual, setActual] = useState<Season | null>(null);
-  const [preview, setPreview] = useState<Season | null>(null);
+  const [season, setSeason] = useState<Season | null>(null);
 
   useEffect(() => {
-    setActual(seasonFor());
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY) as Season | null;
-      if (stored && SEASONS.includes(stored)) setPreview(stored);
-    } catch {}
+    setSeason(seasonFor());
+    // Visitors who asked for less motion stay on today's season
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      setSeason((s) => SEASONS[(SEASONS.indexOf(s ?? seasonFor()) + 1) % SEASONS.length]);
+    }, SEASON_SECONDS * 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
-  const cycle = useCallback(() => {
-    if (!actual) return;
-    const current = preview ?? actual;
-    const next = SEASONS[(SEASONS.indexOf(current) + 1) % SEASONS.length];
-    const value = next === actual ? null : next;
-    setPreview(value);
-    try {
-      if (value) localStorage.setItem(STORAGE_KEY, value);
-      else localStorage.removeItem(STORAGE_KEY);
-    } catch {}
-  }, [actual, preview]);
-
-  return (
-    <SeasonContext.Provider value={{ season: actual ? (preview ?? actual) : null, actual, cycle }}>
-      {children}
-    </SeasonContext.Provider>
-  );
+  return <SeasonContext.Provider value={{ season }}>{children}</SeasonContext.Provider>;
 }
 
 export function useSeason() {

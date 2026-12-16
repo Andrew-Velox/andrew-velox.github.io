@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { FiRefreshCw } from "react-icons/fi";
 import { useSeason } from "../providers/SeasonProvider";
 import { SEASON_META, type Season } from "../../lib/season";
 import { AJISAI, MOMIJI, SAKURA, TSUBAKI, drawCamellia, drawFloret, maplePath, petalPath } from "../../lib/shapes";
@@ -222,7 +221,7 @@ function drawFloater(ctx: CanvasRenderingContext2D, f: Floater, dark: boolean, s
  * under clicks and wakes, and the season decides what floats on top.
  */
 export default function KoiPond({ children }: { children?: React.ReactNode }) {
-  const { season, actual, cycle } = useSeason();
+  const { season } = useSeason();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -814,21 +813,6 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
       <canvas ref={canvasRef} className="pond-fade absolute inset-0 h-full w-full" aria-hidden="true" />
       <Branch season={season} />
       <SeasonParticles />
-
-      {meta && (
-        <button
-          type="button"
-          onClick={cycle}
-          className="group/season absolute bottom-2 right-3 z-20 flex items-center gap-1.5 rounded-full border border-white/30 bg-black/75 py-1 pl-2 pr-2.5 text-[0.7rem] font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/90 sm:right-4"
-          title="The pond follows today's season. Click (or press S) to preview the others."
-          aria-keyshortcuts="s"
-          aria-label={`Season: ${meta.label}. Click to preview the next season.`}
-        >
-          {meta.label}
-          {season === actual && <span className="h-1 w-1 rounded-full bg-emerald-400" title="Today's season" />}
-          <FiRefreshCw className="text-[0.6rem] opacity-50 transition-transform duration-500 group-hover/season:rotate-180" />
-        </button>
-      )}
 
       {children}
     </div>
