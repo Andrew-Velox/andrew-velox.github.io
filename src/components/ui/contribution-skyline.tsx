@@ -224,11 +224,11 @@ const Ico = ({ d, size }: { d: string; size: number }) => (
 );
 
 const PALETTE: [string, string, string, string, string] = [
-  "#252a34",
-  "#fff2b3",
-  "#ffe066",
-  "#ffc928",
-  "#d99500",
+  "#1f2126",
+  "#c9e2ff",
+  "#8cc0fc",
+  "#4a97f5",
+  "#1f67cc",
 ];
 const MON = [
   "Jan",
@@ -578,7 +578,7 @@ export default function ContributionSkyline({
         ];
         ctx.save();
         ctx.globalAlpha = 0.55 * e;
-        ctx.fillStyle = "#151820";
+        ctx.fillStyle = "#17181b";
         ctx.shadowColor = "rgba(0,0,0,.38)";
         ctx.shadowBlur = 24;
         ctx.shadowOffsetY = 10;
@@ -642,7 +642,7 @@ export default function ContributionSkyline({
         ];
         tops[i] = top;
         const gl = glow.current[i] * appear;
-        const base = mix(st.palette[c.lvl], "#181c25", 1 - gl);
+        const base = mix(st.palette[c.lvl], "#101010", 1 - gl);
         sides[i] = [];
         ctx.globalAlpha = appear;
         // the sides that face us
@@ -944,7 +944,7 @@ export default function ContributionSkyline({
   return (
     <div
       ref={rootRef}
-      className={`relative w-full max-w-[980px] overflow-hidden rounded-[28px] border border-white/10 bg-[#111319] text-[#eef0f5] shadow-[0_0_0_1px_rgba(255,255,255,.025),0_24px_48px_-28px_rgba(0,0,0,.6)] ${narrow ? "p-4" : "p-6"} ${className}`}
+      className={`relative w-full max-w-[980px] text-[#eef0f5] ${className}`}
       style={{
         fontFamily:
           "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif",
@@ -959,7 +959,7 @@ export default function ContributionSkyline({
           >
             {title}
           </h3>
-          <p className="truncate text-[13px] text-white/55">
+          <p className="text-[13px] text-white/55">
             <b className="font-semibold tabular-nums text-white">
               {total.toLocaleString("en-US")}
             </b>{" "}
@@ -1100,7 +1100,7 @@ export default function ContributionSkyline({
               className={`flex items-center gap-2 rounded-full py-1.5 pl-2 pr-3 text-[12.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#58a6ff]/60 ${streak === c.id ? "bg-[#303641] text-white" : "bg-white/[0.07] text-white/85 hover:bg-white/[0.12]"}`}
             >
               <span
-                className={`grid h-5 w-5 place-items-center rounded-full ${c.id === "now" ? "text-[#ff9f0a]" : c.id === "long" ? "text-[#ffcc00]" : "text-[#d99500]"} ${streak === c.id ? "bg-white/15" : "bg-white/10"}`}
+                className={`grid h-5 w-5 place-items-center rounded-full text-[#4a97f5] ${streak === c.id ? "bg-white/15" : "bg-white/10"}`}
               >
                 <Ico d={c.icon} size={11} />
               </span>
