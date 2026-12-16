@@ -18,7 +18,6 @@ import ProfileCard from '../components/ProfileCard';
 import GithubActivity from '../components/GithubActivity';
 import ProjectsCarousel from '../components/ProjectsCarousel';
 import { ArrowRight, Briefcase, GitMerge, Layers, Mail, Sparkles, Trophy } from 'lucide-react';
-import AchievementsTimeline from '../components/AchievementsTimeline';
 import { projects } from '../data/projects';
 import ActivitiesTimeline from '../components/AchievementsTimeline';
 import TrafficInsights from '../components/TrafficInsights';
