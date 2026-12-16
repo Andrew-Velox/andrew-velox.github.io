@@ -199,7 +199,7 @@ export default function TrafficInsightsChart({ points }: { points: TrafficPoint[
     ));
 
   return (
-    <div className="h-36 w-full">
+    <div className="traffic-chart h-36 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           data={chartData}
