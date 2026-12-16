@@ -21,7 +21,7 @@ export default function ToastPill({
   return (
     <div
       aria-live="polite"
-      className={`theme-flip fixed top-6 inset-x-0 flex justify-center ${zIndexClass} pointer-events-none`}
+      className={`theme-flip fixed top-6 inset-x-0 flex justify-center px-3 ${zIndexClass} pointer-events-none`}
     >
       {/* popLayout lifts the exiting pill out of the flow so a keyed
           replacement can drop in underneath it at the same time */}
@@ -29,7 +29,7 @@ export default function ToastPill({
         {visible && (
           <motion.div
             key={contentKey}
-            className="toast-pill flex items-center gap-3 rounded-full bg-black/45 backdrop-blur-md px-5 py-3.5 shadow-lg whitespace-nowrap"
+            className="toast-pill flex max-w-full items-center gap-3 rounded-[28px] bg-black/45 backdrop-blur-md px-4 py-3 shadow-lg sm:px-5 sm:py-3.5"
             initial={{ y: -90, opacity: 0, scale: 1 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{

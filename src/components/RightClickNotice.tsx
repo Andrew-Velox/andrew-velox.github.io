@@ -43,12 +43,12 @@ export default function RightClickNotice() {
 
       {/* Message — slides in from the right just after the badge pops */}
       <motion.span
-        className="text-white/95 text-sm"
+        className="min-w-0 max-w-[14rem] text-balance text-sm text-white/95 sm:max-w-none"
         initial={{ x: 16, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ delay: 0.2, duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
       >
-        For browsing experience, right-click is disabled on this site
+        For browsing experience, <span className="whitespace-nowrap">right-click</span> is disabled on this site
       </motion.span>
     </ToastPill>
   );
