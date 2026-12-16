@@ -17,13 +17,14 @@ import Link from 'next/link';
 import ProfileCard from '../components/ProfileCard';
 import GithubActivity from '../components/GithubActivity';
 import ProjectsCarousel from '../components/ProjectsCarousel';
-import { ArrowRight, Briefcase, GitMerge, Globe, Layers, Mail, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, Briefcase, GitMerge, Layers, Mail, Sparkles, Trophy } from 'lucide-react';
 import AchievementsTimeline from '../components/AchievementsTimeline';
 import { projects } from '../data/projects';
 import ActivitiesTimeline from '../components/AchievementsTimeline';
 import TrafficInsights from '../components/TrafficInsights';
 import PageContentsNav from '../components/PageContentsNav';
 import SkillRing from '../components/SkillRing';
+import ExperienceTree, { type Company } from '../components/ExperienceTree';
 import { FooterLink } from '../components/FooterLink';
 import { socialLinks } from '../components/socialLinks';
 
@@ -47,28 +48,24 @@ function SectionHeading({
   );
 }
 
-const experience = [
+const experience: Company[] = [
   {
-    role: 'Software Developer (Core Contributor)',
     org: 'Ziex',
-    orgNote: 'Full-stack web framework for Zig',
+    about: 'Full-stack web framework for Zig',
     url: 'https://github.com/ziex-dev/ziex',
     logo: 'https://github.com/ziex-dev.png?size=96',
-    current: true,
-    period: 'Jan 2026 – Present',
-    location: 'Remote',
-    tags: [
-      { label: 'Zig', icon: <SiZig />, color: '#F7A41D' },
-      { label: 'JSX' },
-      { label: 'AST' },
-      { label: 'DevTools' },
-      { label: 'Windows' },
-      { label: 'Linux', icon: <SiLinux />, color: '#FCC624' },
-    ] as { label: string; icon?: React.ReactNode; color?: string }[],
-    points: [
-      `Built the Ziex DevTools Chrome extension using Zig and Ziex across 14 merged PRs and 3,200+ lines, featuring component inspection, props viewing, search, and native-element visibility controls.`,
-      `Designed a port-based communication layer between DevTools and the application runtime, implementing hover highlighting, click-to-scroll, configurable host input, and dark mode.`,
-      `Fixed 6 zx toolchain bugs with regression tests and added 2 benchmark suites (1,280+ lines, 32 files), 2 deployment templates, and a server retry fix.`,
+    roles: [
+      {
+        title: 'Software Developer (Core Contributor)',
+        start: '2026-01',
+        location: 'Remote',
+        tags: ['Zig', 'JSX', 'AST', 'DevTools', 'Windows', 'Linux'],
+        points: [
+          `Built the Ziex DevTools Chrome extension using Zig and Ziex across 14 merged PRs and 3,200+ lines, featuring component inspection, props viewing, search, and native-element visibility controls.`,
+          `Designed a port-based communication layer between DevTools and the application runtime, implementing hover highlighting, click-to-scroll, configurable host input, and dark mode.`,
+          `Fixed 6 zx toolchain bugs with regression tests and added 2 benchmark suites (1,280+ lines, 32 files), 2 deployment templates, and a server retry fix.`,
+        ],
+      },
     ],
   },
 ];
@@ -167,73 +164,8 @@ export default function NewHome() {
 
         <section id="experience" className="mt-8 scroll-mt-16">
           <SectionHeading icon={Briefcase}>Experience</SectionHeading>
-          <div className="mt-5 space-y-10">
-            {experience.map((e, i) => (
-              <article key={i}>
-                <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-                  <div className="flex min-w-0 items-center gap-4">
-                    {/* Logo: letter tile underneath, remote avatar on top — if the image fails, the tile shows */}
-                    <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/10 text-xl font-semibold text-white ring-1 ring-white/15">
-                      {e.org[0]}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={e.logo} alt="" loading="lazy" decoding="async" width={56} height={56} className="absolute inset-0 h-full w-full object-cover" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-lg sm:text-xl font-semibold text-white">{e.org}</h3>
-                        <a
-                          href={e.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${e.org} on GitHub`}
-                          className="text-white/40 transition-colors hover:text-white"
-                        >
-                          <Globe className="h-4 w-4" aria-hidden />
-                        </a>
-                        {e.current && (
-                          <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-100">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                            Working
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 text-sm sm:text-base text-white/80">{e.role}</p>
-                    </div>
-                  </div>
-
-                  <div className="text-left sm:text-right text-sm sm:text-base text-white/50">
-                    <p>{e.period}</p>
-                    <p className="mt-1">{e.location}</p>
-                  </div>
-                </div>
-
-                <h4 className="mt-6 text-sm sm:text-base font-semibold text-white">Technologies</h4>
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {e.tags.map((t) => (
-                    <li
-                      key={t.label}
-                      className="flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-medium text-white"
-                    >
-                      {t.icon && (
-                        <span className="text-base" style={{ color: t.color }}>
-                          {t.icon}
-                        </span>
-                      )}
-                      {t.label}
-                    </li>
-                  ))}
-                </ul>
-
-                <ul className="mt-6 space-y-1 text-sm sm:text-base leading-relaxed text-white/60">
-                  {e.points.map((pt, j) => (
-                    <li key={j} className="flex gap-2">
-                      <span aria-hidden className="text-white/40">▪</span>
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
+          <div className="mt-5">
+            <ExperienceTree companies={experience} />
           </div>
         </section>
 
