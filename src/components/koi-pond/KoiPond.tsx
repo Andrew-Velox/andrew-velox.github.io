@@ -8,7 +8,7 @@ import { AJISAI, MOMIJI, SAKURA, TSUBAKI, drawCamellia, drawFloret, maplePath, p
 import { sound } from "../../lib/sound";
 import { afterLoadIdle } from "../../lib/idle";
 import { POND_CLASS, POND_STYLE, PondWaves } from "./pond-shell";
-import SeasonParticles from "./season-particles";
+import SeasonParticles, { type Landing } from "./season-particles";
 import { Water } from "./water";
 import { DRAGON, SEGMENTS, TAU, drawKoi, makeBlobs, makeKoi, rand, type Koi } from "./koi-draw";
 import Branch from "./branch";
@@ -40,8 +40,10 @@ interface Floater {
   vr: number;
   /** 0→1 while it drops onto the water; ripples when it lands. */
   land: number;
-  /** Only snow melts; everything else stays at 1. */
+  /** 1→0 as it melts or sinks away. */
   life: number;
+  /** Frames left before it starts to fade. Unset for things that stay. */
+  ttl?: number;
   color: string;
   /** Lily pads are rooted: waves rock them, then they drift back. */
   anchor?: { x: number; y: number };
@@ -55,9 +57,14 @@ interface Sparkle {
   life: number;
 }
 
-
 /** Pellets one fish must eat before it climbs the waterfall. */
 const DRAGON_MEALS = 12;
+/** Food lifetime, in 60fps frames. */
+const FOOD_LIFE = 600;
+/** Most fallen things on the water at once, on top of the seeded ones. */
+const MAX_FALLEN = 8;
+/** Clicks on these (inside `children`) must not feed the fish. */
+const CONTROLS = "a, button, input, select, textarea, label, summary";
 
 const angleDiff = (a: number, b: number) => {
   let d = a - b;
@@ -66,9 +73,19 @@ const angleDiff = (a: number, b: number) => {
   return d;
 };
 const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
+const pondScale = (width: number) => Math.min(1, Math.max(0.7, width / 720));
+const isControl = (target: EventTarget) => target instanceof Element && target.closest(CONTROLS) !== null;
+
+function applyDragon(koi: Koi) {
+  koi.dragon = true;
+  koi.pattern = DRAGON;
+  koi.blobs = makeBlobs(DRAGON);
+  koi.len *= 1.15;
+  koi.base *= 1.25;
+}
 
 function seedFloaters(season: Season, width: number, height: number): Floater[] {
-  const scale = Math.min(1, Math.max(0.7, width / 720));
+  const scale = pondScale(width);
   const base = { rot: 0, vx: 0, vy: 0, vr: 0, land: 1, life: 1 };
   const padSpots: [number, number][] = [[0.6, 0.3], [0.72, 0.74], [0.42, 0.72], [0.27, 0.42]];
   const pads = { spring: 3, summer: 4, autumn: 2, winter: 0 }[season];
@@ -84,14 +101,14 @@ function seedFloaters(season: Season, width: number, height: number): Floater[] 
     anchor: { x: fx * width, y: fy * height },
   }));
 
-  const drifting = (kind: FloaterKind, colors: string[], n: number) => {
+  const drifting = (kind: FloaterKind, colors: string[], n: number, [min, max]: [number, number]) => {
     for (let i = 0; i < n; i++) {
       list.push({
         ...base,
         kind,
         x: rand(0, width),
         y: rand(0, height),
-        r: (kind === "leaf" ? rand(5, 7) : kind === "camellia" ? rand(7.5, 9.5) : kind === "floret" ? rand(4, 5.2) : rand(2.6, 3.6)) * scale,
+        r: rand(min, max) * scale,
         rot: rand(0, TAU),
         vx: rand(-0.06, 0.06),
         vy: rand(-0.04, 0.04),
@@ -100,13 +117,13 @@ function seedFloaters(season: Season, width: number, height: number): Floater[] 
       });
     }
   };
-  if (season === "spring") drifting("petal", SAKURA, 6);
-  if (season === "autumn") drifting("leaf", MOMIJI, 6);
+  if (season === "spring") drifting("petal", SAKURA, 6, [2.6, 3.6]);
+  if (season === "autumn") drifting("leaf", MOMIJI, 6, [5, 7]);
   // Early summer: hydrangea florets. Deep winter: whole camellia blossoms,
   // which fall intact and float, the classic winter picture.
-  if (season === "summer") drifting("floret", AJISAI, 7);
-  if (season === "winter") drifting("camellia", TSUBAKI, 3);
+  if (season === "summer") drifting("floret", AJISAI, 7, [4, 5.2]);
   if (season === "winter") {
+    drifting("camellia", TSUBAKI, 3, [7.5, 9.5]);
     list.push({ ...base, kind: "ice", x: width * 0.66, y: height * 0.38, r: 60 * scale, color: "#FFFFFF" });
     list.push({ ...base, kind: "ice", x: width * 0.3, y: height * 0.7, r: 44 * scale, color: "#FFFFFF" });
   }
@@ -116,14 +133,14 @@ function seedFloaters(season: Season, width: number, height: number): Floater[] 
 const padColor = (season: Season | null, dark: boolean) =>
   season === "autumn" ? (dark ? "#6E6838" : "#A39A55") : dark ? "#3F6048" : "#6F9B63";
 
-function drawFloater(ctx: CanvasRenderingContext2D, f: Floater, dark: boolean, season: Season | null) {
+function drawFloater(ctx: CanvasRenderingContext2D, f: Floater, dark: boolean, season: Season | null, lowPower: boolean) {
   const ease = 1 - Math.pow(1 - f.land, 3);
   const scale = 1 + (1 - ease) * 0.9;
   ctx.save();
   ctx.translate(f.x, f.y);
   ctx.rotate(f.rot);
   ctx.scale(scale, scale);
-  ctx.globalAlpha = Math.min(1, ease * 1.2) * f.life;
+  ctx.globalAlpha = Math.max(0, Math.min(1, ease * 1.2) * f.life);
 
   if (f.kind === "pad" || f.kind === "lotus") {
     ctx.fillStyle = padColor(season, dark);
@@ -178,12 +195,15 @@ function drawFloater(ctx: CanvasRenderingContext2D, f: Floater, dark: boolean, s
     drawFloret(ctx, f.color);
   } else if (f.kind === "camellia") {
     ctx.scale(f.r, f.r);
-    ctx.shadowColor = dark ? "rgba(0,0,0,0.5)" : "rgba(30,50,50,0.25)";
-    ctx.shadowBlur = 3;
-    ctx.shadowOffsetY = 1;
+    // Canvas shadows are costly, so slower devices go without.
+    if (!lowPower) {
+      ctx.shadowColor = dark ? "rgba(0,0,0,0.5)" : "rgba(30,50,50,0.25)";
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetY = 1;
+    }
     drawCamellia(ctx, f.color);
   } else if (f.kind === "snow") {
-    ctx.fillStyle = "#FBFCFE";
+    ctx.fillStyle = f.color;
     ctx.beginPath();
     ctx.arc(0, 0, f.r, 0, TAU);
     ctx.fill();
@@ -221,6 +241,8 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
     dragonDone: false,
     /** Set when frames run slow: the pond switches to a lighter mode. */
     lowPower: false,
+    /** The visitor asked for less motion: the pond stays still. */
+    reduced: false,
     season: null as Season | null,
     draw: null as null | (() => void),
   });
@@ -241,10 +263,12 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
     const ctx = canvas?.getContext("2d");
     if (!container || !canvas || !ctx) return;
     const s = sim.current;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    s.reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const water = new Water(5);
-    s.water = water;
+    // A still pond takes no disturbances, so clicks can't leave frozen dents.
+    s.water = s.reduced ? null : water;
     let dpr = 1;
+    let waterClock = 0;
 
     const burst = (x: number, y: number, count: number) => {
       for (let i = 0; i < count; i++) {
@@ -254,31 +278,62 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
       }
     };
 
+    // A resize keeps the pond's state: fish keep their meals, the dragon stays.
     const resize = () => {
-      const rect = container.getBoundingClientRect();
-      const changed = Math.abs(rect.width - s.width) > 1 || Math.abs(rect.height - s.height) > 1;
+      const { width, height } = container.getBoundingClientRect();
+      if (!width || !height) return;
+      const first = !s.width || !s.koi.length;
+      const changed = first || Math.abs(width - s.width) > 1 || Math.abs(height - s.height) > 1;
+      const sx = first ? 1 : width / s.width;
+      const sy = first ? 1 : height / s.height;
       dpr = s.lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-      s.width = rect.width;
-      s.height = rect.height;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      s.width = width;
+      s.height = height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       // This effect's water is new each time it runs, so size it on first use too.
-      if (changed || !water.sized) water.resize(rect.width, rect.height);
-      if (changed) {
-        const count = rect.width < 480 ? 3 : 4;
-        s.koi = Array.from({ length: count }, (_, i) => makeKoi(rect.width, rect.height, i));
-        s.dragonDone = false;
-        if (s.season) s.floaters = seedFloaters(s.season, rect.width, rect.height);
+      if (changed || !water.sized) water.resize(width, height);
+      if (!changed) return;
+
+      const count = width < 480 ? 3 : 4;
+      if (first || count !== s.koi.length || Math.abs(sx - 1) > 0.25) {
+        // A big change needs freshly sized fish. Carry their progress over.
+        const old = [...s.koi].sort((a, b) => Number(b.dragon) - Number(a.dragon) || b.eaten - a.eaten);
+        s.koi = Array.from({ length: count }, (_, i) => makeKoi(width, height, i));
+        old.slice(0, count).forEach((prev, i) => {
+          s.koi[i].eaten = prev.eaten;
+          if (prev.dragon) applyDragon(s.koi[i]);
+        });
+      } else {
+        // A small one just moves each fish, without bending its spine.
+        for (const koi of s.koi) {
+          const dx = koi.spine[0].x * (sx - 1);
+          const dy = koi.spine[0].y * (sy - 1);
+          for (const p of koi.spine) {
+            p.x += dx;
+            p.y += dy;
+          }
+        }
+      }
+
+      if (first) {
+        if (s.season) s.floaters = seedFloaters(s.season, width, height);
+        return;
+      }
+      for (const item of [...s.food, ...s.floaters]) {
+        item.x *= sx;
+        item.y *= sy;
+      }
+      for (const f of s.floaters) {
+        if (!f.anchor) continue;
+        f.anchor.x *= sx;
+        f.anchor.y *= sy;
       }
     };
 
     const dragonize = (koi: Koi) => {
       s.dragonDone = true;
-      koi.dragon = true;
-      koi.pattern = DRAGON;
-      koi.blobs = makeBlobs(DRAGON);
-      koi.len *= 1.15;
-      koi.base *= 1.25;
+      applyDragon(koi);
       koi.spook = 1;
       burst(koi.spine[0].x, koi.spine[0].y, 26);
       water.disturb(koi.spine[0].x, koi.spine[0].y, 22, 9);
@@ -300,8 +355,13 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
       s.now = now;
       const { width: W, height: H, pointer } = s;
       const winter = s.season === "winter";
-      water.step();
-      if (dt > 1.6) water.step();
+
+      // Step the water at 60Hz, so it moves at the same speed on 120Hz screens.
+      waterClock += dt;
+      while (waterClock >= 0.5) {
+        water.step();
+        waterClock -= 1;
+      }
       // The odd drop keeps the surface faintly alive.
       if (Math.random() < (winter ? 0.02 : 0.05) * dt) water.disturb(rand(0, W), rand(0, H), 4, rand(-0.6, 0.6));
 
@@ -432,7 +492,7 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
         f.x -= drift(slope.x) * dt;
         f.y -= drift(slope.y) * dt;
       }
-      s.food = s.food.filter((f) => f.age < 600);
+      s.food = s.food.filter((f) => f.age < FOOD_LIFE);
 
       for (const r of s.ripples) {
         r.r += (r.max - r.r) * 0.045 * dt + 0.08 * dt;
@@ -444,11 +504,15 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
         if (f.land < 1) {
           f.land = Math.min(1, f.land + 0.045 * dt);
           if (f.land === 1) {
-            s.ripples.push({ x: f.x, y: f.y, r: 2, max: 16, life: 0.9 });
-            water.disturb(f.x, f.y, 5, 2);
+            const snow = f.kind === "snow";
+            s.ripples.push({ x: f.x, y: f.y, r: 2, max: snow ? 7 : 16, life: snow ? 0.5 : 0.9 });
+            water.disturb(f.x, f.y, snow ? 3 : 5, snow ? 0.8 : 2);
           }
         }
-        if (f.kind === "snow" && f.land === 1) f.life -= 0.006 * dt;
+        if (f.ttl !== undefined && f.land === 1) {
+          f.ttl -= dt;
+          if (f.ttl <= 0) f.life -= 0.006 * dt;
+        }
         if (f.kind !== "ice") {
           // Waves push floating things downhill.
           const slope = water.slope(f.x, f.y);
@@ -516,14 +580,14 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
 
       ctx.fillStyle = "#B98A4E";
       for (const f of s.food) {
-        ctx.globalAlpha = Math.min(1, (600 - f.age) / 120);
+        ctx.globalAlpha = Math.max(0, Math.min(1, (FOOD_LIFE - f.age) / 120));
         ctx.beginPath();
         ctx.arc(f.x, f.y, 1.9, 0, TAU);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
 
-      for (const f of s.floaters) drawFloater(ctx, f, dark, s.season);
+      for (const f of s.floaters) drawFloater(ctx, f, dark, s.season, s.lowPower);
 
       // Sparkles: little four-point stars.
       ctx.strokeStyle = "#F7D46A";
@@ -539,7 +603,6 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-
     };
     s.draw = draw;
 
@@ -553,9 +616,34 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
     });
     observer.observe(container);
 
-    if (reduced) {
-      return () => observer.disconnect();
+    // Repaint on a theme switch, even while the pond is still or off screen.
+    const theme = new MutationObserver(draw);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+    if (s.reduced) {
+      return () => {
+        observer.disconnect();
+        theme.disconnect();
+        s.draw = null;
+      };
     }
+
+    // Whatever settles out of the air (see season-particles) floats here.
+    const onLand = (event: Event) => {
+      const { detail } = event as CustomEvent<Landing>;
+      // When the water is crowded, the oldest arrival starts to fade.
+      const fallen = s.floaters.filter((f) => f.ttl !== undefined && f.ttl > 0);
+      if (fallen.length >= MAX_FALLEN) fallen[0].ttl = 0;
+      s.floaters.push({
+        ...detail,
+        vy: 0,
+        vr: rand(-0.004, 0.004),
+        land: 0.3, // already nearly down, so it settles without a jump
+        life: 1,
+        ttl: detail.kind === "snow" ? 0 : rand(900, 1800),
+      });
+    };
+    window.addEventListener("koi:land", onLand);
 
     // Only animate while the pond is on screen.
     let frame = 0;
@@ -583,6 +671,7 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
         if (!s.lowPower && ++frames > 40 && cost > 6) {
           s.lowPower = true;
           resize();
+          draw(); // resizing clears the canvas
         }
       } catch (error) {
         if (!failed) console.error(error);
@@ -605,11 +694,17 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      theme.disconnect();
       cancelStart();
       visibility.disconnect();
+      window.removeEventListener("koi:land", onLand);
       s.draw = null;
     };
   }, []);
+
+  // In a still pond, pellets show briefly and then vanish.
+  const stillTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(stillTimer.current), []);
 
   const toLocal = (clientX: number, clientY: number) => {
     const rect = containerRef.current!.getBoundingClientRect();
@@ -617,24 +712,26 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
   };
 
   const handleDown = (event: React.PointerEvent) => {
+    if (!event.isPrimary || event.button !== 0 || isControl(event.target)) return;
     const { x, y } = toLocal(event.clientX, event.clientY);
     Object.assign(sim.current.pointer, { x, y, speed: 0, down: true, dragged: false, startX: x, startY: y });
   };
 
   const handleMove = (event: React.PointerEvent) => {
     const p = sim.current.pointer;
-    if (!p.down) return;
+    if (!p.down || !event.isPrimary) return;
     const { x, y } = toLocal(event.clientX, event.clientY);
-    p.speed = Math.max(p.speed, Math.hypot(x - p.x, y - p.y));
+    const step = Math.hypot(x - p.x, y - p.y);
+    p.speed = Math.max(p.speed, step);
     p.x = x;
     p.y = y;
     if (Math.hypot(x - p.startX, y - p.startY) > 6) p.dragged = true;
     // The drag stirs the water behind it too.
-    if (p.speed > 1.5) sim.current.water?.disturb(x, y, 8, Math.min(3, p.speed * 0.25));
+    if (step > 1.5) sim.current.water?.disturb(x, y, 8, Math.min(3, step * 0.25));
   };
 
-  const handleUp = () => {
-    sim.current.pointer.down = false;
+  const handleUp = (event: React.PointerEvent) => {
+    if (event.isPrimary) sim.current.pointer.down = false;
   };
 
   /** Scatter a few pellets at a point on the water. */
@@ -644,14 +741,24 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
       s.food.push({ x: x + rand(-8, 8), y: y + rand(-6, 6), age: 0 });
     }
     s.food = s.food.slice(-12);
+    sound.plop();
+    if (s.reduced) {
+      s.draw?.();
+      window.clearTimeout(stillTimer.current);
+      stillTimer.current = window.setTimeout(() => {
+        s.food = [];
+        s.draw?.();
+      }, 1500);
+      return;
+    }
     s.ripples.push({ x, y, r: 2, max: 24, life: 1 });
     s.water?.disturb(x, y, 10, 6);
-    sound.plop();
   }, []);
 
   // A click on a fish boops it; a click on the water drops food. The end of a
-  // drag is not a click.
+  // drag is not a click, and neither is a click on a link or button.
   const handleClick = (event: React.MouseEvent) => {
+    if (isControl(event.target)) return;
     const { x, y } = toLocal(event.clientX, event.clientY);
     const s = sim.current;
     s.pointer.speed = 0;
@@ -664,8 +771,9 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
       k.spine.slice(0, Math.round(k.spine.length * 0.8)).some((p) => Math.hypot(p.x - x, p.y - y) < k.len * 0.13 + 6),
     );
     if (booped) {
-      booped.spook = 0.6;
       sound.boop();
+      if (s.reduced) return;
+      booped.spook = 0.6;
       s.ripples.push({ x, y, r: 2, max: 10, life: 0.7 });
       s.water?.disturb(x, y, 5, 2);
       return;
@@ -710,11 +818,7 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
       {meta && (
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            cycle();
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
+          onClick={cycle}
           className="group/season absolute bottom-2 right-3 z-20 flex items-center gap-1.5 rounded-full border border-white/30 bg-black/75 py-1 pl-2 pr-2.5 text-[0.7rem] font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/90 sm:right-4"
           title="The pond follows today's season. Click (or press S) to preview the others."
           aria-keyshortcuts="s"

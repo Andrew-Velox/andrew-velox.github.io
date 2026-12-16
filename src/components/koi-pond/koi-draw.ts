@@ -9,7 +9,8 @@
 
   The look follows painted koi: a plump body with a blunt head, big
   translucent cream fins with visible rays, a long flowing tail, irregular
-  colour patches, a hint of scales and a soft shadow on the pond floor.
+  colour patches, a hint of scales, gill creases and a soft shadow on the pond
+  floor.
 */
 
 export type Point = { x: number; y: number };
@@ -188,12 +189,23 @@ export function bodyPoints(koi: Koi) {
   return pts;
 }
 
-/** A fan-shaped fin in local space (x = outwards along the fin). */
-function finPath(length: number, width: number) {
+/**
+ * A fan-shaped fin in local space (x = outwards along the fin). `side` -1
+ * mirrors it, traced backwards so it winds the same way as every other shape:
+ * with opposite windings, overlaps cancel out and punch holes in the shadow.
+ */
+function finPath(length: number, width: number, side: number) {
   const p = new Path2D();
-  p.moveTo(0, -width * 0.2);
-  p.bezierCurveTo(length * 0.3, -width * 1.1, length * 0.95, -width * 1.05, length, -width * 0.1);
-  p.bezierCurveTo(length * 0.92, width * 0.55, length * 0.35, width * 0.5, 0, width * 0.2);
+  const w = width * side;
+  p.moveTo(0, -w * 0.2);
+  if (side > 0) {
+    p.bezierCurveTo(length * 0.3, -w * 1.1, length * 0.95, -w * 1.05, length, -w * 0.1);
+    p.bezierCurveTo(length * 0.92, w * 0.55, length * 0.35, w * 0.5, 0, w * 0.2);
+  } else {
+    p.lineTo(0, w * 0.2);
+    p.bezierCurveTo(length * 0.35, w * 0.5, length * 0.92, w * 0.55, length, -w * 0.1);
+    p.bezierCurveTo(length * 0.95, -w * 1.05, length * 0.3, -w * 1.1, 0, -w * 0.2);
+  }
   p.closePath();
   return p;
 }
@@ -209,14 +221,15 @@ function tailPath(L: number, S: number, bend: number) {
   return p;
 }
 
-type Fin = { path: Path2D; matrix: DOMMatrix; length: number; width: number; rays: number; tail?: { L: number; S: number; bend: number } };
+type Fin = { path: Path2D; matrix: DOMMatrix; length: number; width: number; rays: number; side: number; tail?: { L: number; S: number; bend: number } };
 
-/** `lowPower` trades the soft blurred shadow for a cheaper, lightly blurred one on slow devices. */
+/** `lowPower` drops the blur, fin fade and scales to keep slow devices smooth. */
 export function drawKoi(ctx: CanvasRenderingContext2D, koi: Koi, dpr: number, dark: boolean, time: number, lowPower = false) {
   const { len, pattern } = koi;
   const pts = bodyPoints(koi);
   const n = pts.length;
 
+  const maxW = len * 0.125;
   const dirs: Point[] = [];
   const widths: number[] = [];
   const left: Point[] = [];
@@ -225,13 +238,26 @@ export function drawKoi(ctx: CanvasRenderingContext2D, koi: Koi, dpr: number, da
     const a = pts[Math.max(0, i - 1)];
     const b = pts[Math.max(1, i)];
     const dir = norm(a.x - b.x, a.y - b.y);
-    const w = len * 0.125 * profile(i / (n - 1));
+    const w = maxW * profile(i / (n - 1));
     dirs.push(dir);
     widths.push(w);
     left.push({ x: pts[i].x - dir.y * w, y: pts[i].y + dir.x * w });
     right.push({ x: pts[i].x + dir.y * w, y: pts[i].y - dir.x * w });
   }
   const at = (u: number) => Math.min(n - 1, Math.round(u * (n - 1)));
+  /** A point anywhere along the body, `lat` half-widths off the spine. */
+  const along = (u: number, lat: number) => {
+    const f = Math.min(n - 1.001, Math.max(0, u * (n - 1)));
+    const i = Math.floor(f);
+    const k = f - i;
+    const dir = norm(dirs[i].x + (dirs[i + 1].x - dirs[i].x) * k, dirs[i].y + (dirs[i + 1].y - dirs[i].y) * k);
+    const off = lat * (widths[i] + (widths[i + 1] - widths[i]) * k);
+    return {
+      x: pts[i].x + (pts[i + 1].x - pts[i].x) * k - dir.y * off,
+      y: pts[i].y + (pts[i + 1].y - pts[i].y) * k + dir.x * off,
+      dir,
+    };
+  };
   const deg = (r: number) => (r * 180) / Math.PI;
 
   // Body outline: down one side, round the tail stalk, up the other, round the nose.
@@ -282,6 +308,7 @@ export function drawKoi(ctx: CanvasRenderingContext2D, koi: Koi, dpr: number, da
     length: L,
     width: S,
     rays: 7,
+    side: 1,
     tail: { L, S, bend },
   });
 
@@ -297,41 +324,57 @@ export function drawKoi(ctx: CanvasRenderingContext2D, koi: Koi, dpr: number, da
       const bx = pts[i].x - dirs[i].y * widths[i] * 0.8 * s;
       const by = pts[i].y + dirs[i].x * widths[i] * 0.8 * s;
       fins.push({
-        path: finPath(fl, fw),
+        path: finPath(fl, fw, s),
         matrix: new DOMMatrix()
           .translate(bx, by)
-          .rotate(deg(Math.atan2(dirs[i].y, dirs[i].x) + Math.PI - s * (spread + paddle)))
-          .scale(1, s),
+          .rotate(deg(Math.atan2(dirs[i].y, dirs[i].x) + Math.PI - s * (spread + paddle))),
         length: fl,
         width: fw,
         rays: 5,
+        side: s,
       });
     }
   }
 
-  // Shadow on the pond floor: the whole silhouette, fins and all, drawn
-  // far off-canvas so only its blurred shadow lands (offset) in view.
+  // Shadow on the pond floor: the whole silhouette, fins and all, in one fill.
   const silhouette = new Path2D(body);
   for (const f of fins) silhouette.addPath(f.path, f.matrix);
-  const FAR = 10000;
   ctx.save();
-  ctx.translate(-FAR, 0);
-  ctx.shadowColor = dark ? "rgba(0, 0, 0, 0.5)" : "rgba(20, 60, 60, 0.26)";
-  ctx.shadowBlur = lowPower ? 2 : 6 * dpr;
-  ctx.shadowOffsetX = (FAR + len * 0.14) * dpr;
-  ctx.shadowOffsetY = len * 0.22 * dpr;
-  ctx.fillStyle = "#000";
+  if (lowPower) {
+    // A flat offset copy costs far less than any blur.
+    ctx.translate(len * 0.14, len * 0.22);
+    ctx.fillStyle = dark ? "rgba(0, 0, 0, 0.3)" : "rgba(20, 60, 60, 0.16)";
+  } else {
+    // Drawn far off-canvas, so only its blurred shadow lands (offset) in view.
+    const FAR = 10000;
+    ctx.translate(-FAR, 0);
+    ctx.shadowColor = dark ? "rgba(0, 0, 0, 0.5)" : "rgba(20, 60, 60, 0.26)";
+    ctx.shadowBlur = 6 * dpr;
+    ctx.shadowOffsetX = (FAR + len * 0.14) * dpr;
+    ctx.shadowOffsetY = len * 0.22 * dpr;
+    ctx.fillStyle = "#000";
+  }
   ctx.fill(silhouette);
   ctx.restore();
 
-  // Fins sit under the body: translucent, with fine rays.
+  // Fins sit under the body: translucent, thinning to the tips, with fine rays.
   // At night the water is dark, so fins need more body to still read as pale.
   const finAlpha = dark ? 0.86 : 0.78;
   for (const f of fins) {
     ctx.save();
-    ctx.setTransform(ctx.getTransform().multiply(f.matrix));
+    const m = f.matrix;
+    ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
     ctx.globalAlpha = finAlpha;
-    ctx.fillStyle = pattern.fin;
+    if (lowPower) {
+      ctx.fillStyle = pattern.fin;
+    } else {
+      // Pattern colours are six-digit hex, so the last two digits are alpha.
+      const fade = ctx.createLinearGradient(0, 0, f.length, 0);
+      fade.addColorStop(0, pattern.fin);
+      fade.addColorStop(0.55, `${pattern.fin}E6`);
+      fade.addColorStop(1, `${pattern.fin}80`);
+      ctx.fillStyle = fade;
+    }
     ctx.fill(f.path);
     ctx.clip(f.path);
     ctx.strokeStyle = pattern.ray;
@@ -345,8 +388,9 @@ export function drawKoi(ctx: CanvasRenderingContext2D, koi: Koi, dpr: number, da
         ctx.moveTo(0, t * ts * 0.3);
         ctx.quadraticCurveTo(tl * 0.5, t * ts * 1.1 + tb * 0.3, tl * 1.05, t * ts * 2.4 + tb);
       } else {
-        ctx.moveTo(0, t * f.width * 0.3);
-        ctx.lineTo(f.length * 1.05, -f.width * 0.45 + (t + 0.5) * f.width * 1.2 - f.width * 0.5);
+        const w = f.width * f.side;
+        ctx.moveTo(0, t * w * 0.3);
+        ctx.lineTo(f.length * 1.05, w * (t * 1.2 - 0.35));
       }
       ctx.stroke();
     }
@@ -357,36 +401,40 @@ export function drawKoi(ctx: CanvasRenderingContext2D, koi: Koi, dpr: number, da
   ctx.fillStyle = pattern.base;
   ctx.fill(body);
 
-  const maxW = len * 0.125;
   ctx.save();
   ctx.clip(body);
 
   // Colour patches
   for (const b of koi.blobs) {
-    const i0 = Math.floor(b.at * (n - 1));
-    const p = pts[i0];
-    const off = b.off * widths[i0];
+    // Placed between spine points, so patches don't snap to the segments.
+    const p = along(b.at, b.off);
     const r = b.r * maxW * 1.4;
     ctx.fillStyle = b.color;
     ctx.beginPath();
-    ctx.ellipse(p.x - dirs[i0].y * off, p.y + dirs[i0].x * off, r * b.stretch, r, Math.atan2(dirs[i0].y, dirs[i0].x), 0, TAU);
+    ctx.ellipse(p.x, p.y, r * b.stretch, r, Math.atan2(p.dir.y, p.dir.x), 0, TAU);
     ctx.fill();
   }
 
   // A hint of scales: rows of small arcs opening towards the head.
-  ctx.strokeStyle = "rgba(60, 30, 20, 0.09)";
-  ctx.lineWidth = 0.5;
-  const scale = maxW * 0.38;
-  for (let i = at(0.16); i <= at(0.86); i++) {
-    const heading = Math.atan2(dirs[i].y, dirs[i].x);
-    const rows = Math.max(1, Math.round(widths[i] / scale));
-    for (let r = -rows; r <= rows; r++) {
-      const lat = (r + (i % 2) * 0.5) * scale;
-      if (Math.abs(lat) > widths[i] * 0.95) continue;
-      ctx.beginPath();
-      ctx.arc(pts[i].x - dirs[i].y * lat, pts[i].y + dirs[i].x * lat, scale * 0.6, heading + Math.PI / 2, heading + (Math.PI * 3) / 2, true);
-      ctx.stroke();
+  if (!lowPower) {
+    ctx.strokeStyle = "rgba(60, 30, 20, 0.11)";
+    ctx.lineWidth = 0.5;
+    const size = maxW * 0.38;
+    ctx.beginPath(); // every arc goes into one path, stroked once
+    for (let i = at(0.22); i <= at(0.86); i++) {
+      const heading = Math.atan2(dirs[i].y, dirs[i].x);
+      const rows = Math.max(1, Math.round(widths[i] / size));
+      for (let r = -rows; r <= rows; r++) {
+        const lat = (r + (i % 2) * 0.5) * size;
+        if (Math.abs(lat) > widths[i] * 0.95) continue;
+        const x = pts[i].x - dirs[i].y * lat;
+        const y = pts[i].y + dirs[i].x * lat;
+        const from = heading + Math.PI / 2;
+        ctx.moveTo(x + Math.cos(from) * size * 0.6, y + Math.sin(from) * size * 0.6);
+        ctx.arc(x, y, size * 0.6, from, heading + (Math.PI * 3) / 2, false);
+      }
     }
+    ctx.stroke();
   }
 
   // Rounded shading: darker at the flanks, a highlight along the back.
@@ -401,23 +449,58 @@ export function drawKoi(ctx: CanvasRenderingContext2D, koi: Koi, dpr: number, da
     for (let i = at(from) + 1; i <= at(to); i++) ctx.lineTo(pts[i].x, pts[i].y);
     ctx.stroke();
   };
-  const glint = pattern.shine ? 0.3 + 0.15 * Math.sin(time / 380 + koi.beat * 0.3) : 0.22;
-  ctx.strokeStyle = `rgba(255, 255, 255, ${glint})`;
-  ctx.lineWidth = maxW * 0.5;
-  ridge(0.04, 0.8);
+  const glint = pattern.shine ? 0.3 + 0.15 * Math.sin(time / 380 + koi.beat * 0.3) : 0.2;
+  // A wide faint pass under a narrow one gives the highlight a soft edge.
+  ctx.strokeStyle = `rgba(255, 255, 255, ${glint * 0.5})`;
+  ctx.lineWidth = maxW * 0.7;
+  ridge(0.14, 0.76);
+  ctx.strokeStyle = `rgba(255, 255, 255, ${glint * 0.7})`;
+  ctx.lineWidth = maxW * 0.28;
+  ridge(0.2, 0.68);
+
+  // Gill covers: a curved crease each side, where the head meets the body.
+  ctx.strokeStyle = "rgba(60, 30, 20, 0.22)";
+  ctx.lineWidth = Math.max(0.6, maxW * 0.12);
+  for (const s of [-1, 1]) {
+    const a = along(0.13, s * 0.3);
+    const c = along(0.21, s * 0.55);
+    const b = along(0.19, s);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.quadraticCurveTo(c.x, c.y, b.x, b.y);
+    ctx.stroke();
+  }
   ctx.restore();
 
-  // Dorsal fin: a thin translucent fin standing along the middle of the back.
+  // Dorsal fin: a thin translucent blade along the back, pointed at both ends,
+  // its free edge leaning with the tail beat.
+  const lean = Math.sin(koi.beat - WAVE * 0.5) >= 0 ? 1 : -1;
+  const sway = 0.12 + 0.2 * Math.abs(Math.sin(koi.beat - WAVE * 0.5));
+  const STEPS = 8;
+  const crest: Point[] = [];
+  const root: Point[] = [];
+  for (let i = 0; i <= STEPS; i++) {
+    const t = i / STEPS;
+    const u = 0.28 + 0.4 * t;
+    const rise = Math.sin(Math.PI * Math.pow(t, 0.75)); // tallest towards the front
+    crest.push(along(u, rise * sway * lean));
+    root.push(along(u, -rise * 0.09 * lean));
+  }
+  const trace = (points: Point[]) => points.forEach((p) => ctx.lineTo(p.x, p.y));
   ctx.save();
-  ctx.lineCap = "round";
-  ctx.strokeStyle = pattern.fin;
-  ctx.globalAlpha = 0.85;
-  ctx.lineWidth = maxW * 0.3;
-  ridge(0.3, 0.66);
-  ctx.strokeStyle = pattern.ray;
+  ctx.beginPath();
+  trace(crest);
+  trace(root.reverse());
+  ctx.closePath();
+  ctx.globalAlpha = 0.72;
+  ctx.fillStyle = pattern.fin;
+  ctx.fill();
   ctx.globalAlpha = 1;
-  ctx.lineWidth = 0.6;
-  ridge(0.3, 0.66);
+  ctx.strokeStyle = pattern.ray;
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  trace(crest);
+  ctx.stroke();
   ctx.restore();
 
   // Barbels: two little whiskers at the mouth (long and flowing on a dragon).

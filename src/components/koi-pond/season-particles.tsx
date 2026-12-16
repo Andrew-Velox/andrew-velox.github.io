@@ -6,6 +6,17 @@ import { MOMIJI, SAKURA, maplePath, petalPath } from "../../lib/shapes";
 import type { Season } from "../../lib/season";
 import { afterLoadIdle } from "../../lib/idle";
 
+/** Sent as a "koi:land" window event when something in the air touches the water. */
+export interface Landing {
+  kind: "petal" | "leaf" | "snow";
+  x: number;
+  y: number;
+  r: number;
+  rot: number;
+  vx: number;
+  color: string;
+}
+
 interface Particle {
   x: number;
   y: number;
@@ -17,16 +28,36 @@ interface Particle {
   size: number;
   phase: number;
   color: string;
+  /** Height at which it meets the water. Beyond the pond means it drifts past. */
+  landAt: number;
 }
 
 const COUNT: Record<Season, number> = { spring: 7, summer: 6, autumn: 6, winter: 16 };
+const SIZE: Record<Season, [number, number]> = { spring: [4, 7], summer: [1.6, 2.6], autumn: [4, 7], winter: [1, 2.6] };
+const SPRITE = 64;
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
+/** The firefly glow, painted once and then stamped, instead of a new gradient every frame. */
+function glowSprite() {
+  const sprite = document.createElement("canvas");
+  sprite.width = sprite.height = SPRITE;
+  const g = sprite.getContext("2d")!;
+  const half = SPRITE / 2;
+  const gradient = g.createRadialGradient(half, half, 0, half, half, half);
+  gradient.addColorStop(0, "rgba(255, 214, 120, 0.95)");
+  gradient.addColorStop(0.35, "rgba(255, 170, 70, 0.35)");
+  gradient.addColorStop(1, "rgba(255, 170, 70, 0)");
+  g.fillStyle = gradient;
+  g.fillRect(0, 0, SPRITE, SPRITE);
+  return sprite;
+}
+
 /**
  * Seasonal weather over the koi pond: sakura petals, summer sun glints (or
- * fireflies at night), maple leaves or snow, kept inside the pond it sits in. A quick flick of the cursor across
+ * fireflies at night), maple leaves or snow, kept inside the pond it sits in.
+ * Some of what falls settles on the water. A quick flick of the cursor across
  * the pond stirs the air.
  */
 export default function SeasonParticles() {
@@ -40,59 +71,102 @@ export default function SeasonParticles() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const falling = season !== "summer";
+    const glow = season === "summer" ? glowSprite() : null;
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let particles: Particle[] = [];
+
+    const spawn = (anywhere: boolean): Particle => {
+      const [min, max] = SIZE[season];
+      const size = rand(min, max);
+      // Bigger reads as nearer, so it falls a little faster.
+      const depth = 0.8 + (0.4 * (size - min)) / (max - min);
+      const y = anywhere ? rand(0, height) : rand(-40, -10);
+      return {
+        x: rand(0, width),
+        y,
+        vx: season === "summer" ? rand(-0.3, 0.3) : rand(-0.25, 0.35),
+        vy: season === "summer" ? rand(-0.3, 0.3) : (season === "winter" ? rand(0.2, 0.45) : rand(0.25, 0.5)) * depth,
+        push: 0,
+        rot: rand(0, Math.PI * 2),
+        vr: rand(-0.02, 0.02),
+        size,
+        phase: rand(0, Math.PI * 2),
+        color: season === "spring" ? pick(SAKURA) : season === "autumn" ? pick(MOMIJI) : "",
+        // Always below where it starts, so nothing lands the moment it appears.
+        landAt: Math.max(y + 30, rand(height * 0.2, height * 2)),
+      };
+    };
+
     const resize = () => {
       const rect = (canvas.parentElement ?? canvas).getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const sx = width ? rect.width / width : 1;
+      const sy = height ? rect.height / height : 1;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = rect.width;
       height = rect.height;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const p of particles) {
+        p.x *= sx;
+        p.y *= sy;
+        p.landAt *= sy;
+      }
+      // Fewer on narrow screens.
+      const count = Math.round(COUNT[season] * (width < 480 ? 0.6 : 1));
+      particles.length = Math.min(particles.length, count);
+      while (particles.length < count) particles.push(spawn(true));
     };
     resize();
 
-    const falling = season !== "summer";
-    const spawn = (anywhere: boolean): Particle => ({
-      x: rand(0, width),
-      y: anywhere ? rand(0, height) : rand(-40, -10),
-      vx: season === "summer" ? rand(-0.3, 0.3) : rand(-0.25, 0.35),
-      vy: season === "winter" ? rand(0.2, 0.45) : season === "summer" ? rand(-0.3, 0.3) : rand(0.25, 0.5),
-      push: 0,
-      rot: rand(0, Math.PI * 2),
-      vr: rand(-0.02, 0.02),
-      size: season === "winter" ? rand(1, 2.6) : season === "summer" ? rand(1.6, 2.6) : rand(4, 7),
-      phase: rand(0, Math.PI * 2),
-      color: season === "spring" ? pick(SAKURA) : season === "autumn" ? pick(MOMIJI) : "",
-    });
-
-    const count = Math.round(COUNT[season] * (width < 480 ? 0.6 : 1));
-    const particles = Array.from({ length: count }, () => spawn(true));
-
     // Cursor "wind": remember where the pointer is and how fast it moves.
-    const wind = { x: -999, y: -999, vx: 0, vy: 0 };
+    const wind = { x: -999, y: -999, vx: 0, vy: 0, at: 0 };
     const onMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      const first = wind.x === -999;
-      wind.vx = first ? 0 : Math.max(-40, Math.min(40, x - wind.x));
-      wind.vy = first ? 0 : Math.max(-40, Math.min(40, y - wind.y));
+      // After a pause (or a new tap) the jump in position is not a gust.
+      const fresh = e.timeStamp - wind.at > 100;
+      wind.vx = fresh ? 0 : Math.max(-40, Math.min(40, x - wind.x));
+      wind.vy = fresh ? 0 : Math.max(-40, Math.min(40, y - wind.y));
       wind.x = x;
       wind.y = y;
+      wind.at = e.timeStamp;
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     const sizeObserver = new ResizeObserver(resize);
     if (canvas.parentElement) sizeObserver.observe(canvas.parentElement);
 
+    const land = (p: Particle) => {
+      if (season === "summer") return;
+      const snow = season === "winter";
+      const detail: Landing = {
+        kind: snow ? "snow" : season === "spring" ? "petal" : "leaf",
+        x: p.x,
+        y: p.y,
+        // Things look a touch smaller down on the water than up in the air.
+        r: p.size * (snow ? 0.85 : 0.75),
+        rot: p.rot,
+        vx: (p.vx + p.push) * 0.15,
+        color: snow ? "#FBFCFE" : p.color,
+      };
+      window.dispatchEvent(new CustomEvent<Landing>("koi:land", { detail }));
+    };
+
     let last = performance.now();
     let frame = 0;
     const loop = (now: number) => {
-      const dt = Math.min(3, (now - last) / 16.67);
-      last = now;
+      frame = requestAnimationFrame(loop);
+      // A frame's timestamp can predate `last`, so never step backwards.
+      const dt = Math.max(0, Math.min(3, (now - last) / 16.67));
+      last = Math.max(last, now);
       const dark = !document.documentElement.classList.contains("light");
+      // A slow breeze that rises and falls, shared by everything in the air.
+      const breeze = Math.sin(now * 0.00021) * Math.sin(now * 0.00057) * 0.35;
       ctx.clearRect(0, 0, width, height);
 
       for (const p of particles) {
@@ -102,18 +176,23 @@ export default function SeasonParticles() {
         const dy = p.y - wind.y;
         const dist = Math.hypot(dx, dy);
         if (dist < 110) {
-          const force = (1 - dist / 110) * 0.05;
+          const force = (1 - dist / 110) * 0.05 * dt;
           p.push += wind.vx * force;
           p.vy += wind.vy * force * 0.3;
         }
         p.push *= Math.pow(0.95, dt);
 
         if (falling) {
-          p.x += (p.vx + Math.sin(p.phase) * 0.3 + p.push) * dt;
+          p.x += (p.vx + Math.sin(p.phase) * 0.3 + p.push + breeze) * dt;
           p.y += p.vy * dt;
           p.vy += ((season === "winter" ? 0.32 : 0.38) - p.vy) * 0.02 * dt;
           p.rot += p.vr * dt;
-          if (p.y > height + 30 || p.x < -40 || p.x > width + 40) Object.assign(p, spawn(false));
+          if (p.y >= p.landAt && p.y < height && p.x > 0 && p.x < width) {
+            land(p);
+            Object.assign(p, spawn(false));
+          } else if (p.y > height + 30 || p.x < -40 || p.x > width + 40) {
+            Object.assign(p, spawn(false));
+          }
         } else if (dark) {
           p.vx += rand(-0.03, 0.03) * dt;
           p.vy += rand(-0.03, 0.03) * dt;
@@ -146,17 +225,11 @@ export default function SeasonParticles() {
           ctx.beginPath();
           ctx.arc(0, 0, p.size, 0, Math.PI * 2);
           ctx.fill();
-        } else if (dark) {
+        } else if (dark && glow) {
           // Summer nights: fireflies (hotaru) blink slowly, out of phase, in warm amber.
-          const glow = Math.pow((Math.sin(now * 0.0016 + p.phase * 3) + 1) / 2, 2.5);
-          const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size * 5);
-          gradient.addColorStop(0, `rgba(255, 214, 120, ${0.95 * glow})`);
-          gradient.addColorStop(0.35, `rgba(255, 170, 70, ${0.35 * glow})`);
-          gradient.addColorStop(1, "rgba(255, 170, 70, 0)");
-          ctx.fillStyle = gradient;
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size * 5, 0, Math.PI * 2);
-          ctx.fill();
+          const r = p.size * 5;
+          ctx.globalAlpha = Math.pow((Math.sin(now * 0.0016 + p.phase * 3) + 1) / 2, 2.5);
+          ctx.drawImage(glow, -r, -r, r * 2, r * 2);
         } else {
           // Summer days: sunlight glinting off the ripples, twinkling in place.
           const glint = Math.pow(Math.max(0, Math.sin(now * 0.0022 + p.phase * 3)), 6);
@@ -176,7 +249,7 @@ export default function SeasonParticles() {
           ctx.lineTo(0, r);
           ctx.stroke();
           // Once a glint fades out, it reappears somewhere else.
-          if (glint === 0 && Math.random() < 0.02) {
+          if (glint < 0.001 && Math.random() < 0.02 * dt) {
             p.x = rand(0, width);
             p.y = rand(0, height);
           }
@@ -184,9 +257,9 @@ export default function SeasonParticles() {
         ctx.restore();
       }
 
-      wind.vx *= 0.8;
-      wind.vy *= 0.8;
-      frame = requestAnimationFrame(loop);
+      const calm = Math.pow(0.8, dt);
+      wind.vx *= calm;
+      wind.vy *= calm;
     };
 
     // Only animate while the pond is on screen.
