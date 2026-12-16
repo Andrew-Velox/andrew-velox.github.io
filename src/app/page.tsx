@@ -27,6 +27,9 @@ import SkillRing from '../components/SkillRing';
 
 const GITHUB_USER = 'Andrew-Velox';
 
+// The "on this page" rail beside the content (wide screens) is switched off. Set to true to bring it back.
+const SHOW_CONTENTS_NAV: boolean = false;
+
 function SectionHeading({
   icon: Icon,
   children,
@@ -135,8 +138,8 @@ const contributions = [
 
 export default function NewHome() {
   return (
-    <main className="self-start w-full max-w-6xl max-xl:max-w-none mx-auto px-0 xl:grid xl:grid-cols-[150px_minmax(0,1fr)] xl:items-start xl:gap-7 xl:px-3 pt-2 sm:pt-15 pb-0 relative z-20 transition-[padding] duration-500 ease-out">
-      <PageContentsNav />
+    <main className={`self-start w-full max-w-6xl max-xl:max-w-none mx-auto px-0 ${SHOW_CONTENTS_NAV ? 'xl:grid xl:grid-cols-[150px_minmax(0,1fr)] xl:items-start xl:gap-7' : ''} xl:px-3 pt-2 sm:pt-15 pb-0 relative z-20 transition-[padding] duration-500 ease-out`}>
+      {SHOW_CONTENTS_NAV && <PageContentsNav />}
       <ProfileCard
         className="xl:col-start-2 xl:row-start-1"
         bio="I’m Mohabbat. I’m currently pursuing my BSc in Computer Science and Engineering at Green University of Bangladesh."
