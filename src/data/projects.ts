@@ -14,7 +14,7 @@ export const projects: Project[] = [
   {
       id: 2,
       title: 'Ziex Devtools',
-      description: "Ziex DevTools is a specialized browser extension built specifically for debugging applications made with the Ziex web framework for Zig. It integrates directly into your browser's developer console to give you a clear, real-time look into your application's state and performance",
+      description: "Ziex DevTools is a specialized browser extension built specifically for debugging applications made with the Ziex web framework for Zig. It integrates directly into your browser's developer console to give you a clear, real-time look into your application's state and performance.",
       tags: ['Zig', 'Browser Extension', 'Debugging', 'Ziex Framework'],
       category: 'extension',
       link: 'https://chromewebstore.google.com/detail/efnedneccooengjfmahlnmicgkalnopj?utm_source=item-share-cb',
@@ -55,7 +55,7 @@ export const projects: Project[] = [
         id: 6,
         title: 'CF Fetcher',
         description: 'A Chrome extension that retrieves accepted Codeforces submissions and compiles them into a ZIP archive containing rating-organized README.md files. The archive can be uploaded to a GitHub repository to document and showcase problem-solving accomplishments.',
-        tags: ['Python', 'Java Script', 'HTML'],
+        tags: ['Python', 'JavaScript', 'HTML'],
         category: 'extension',
         link: 'https://chromewebstore.google.com/detail/cf-fetcher/pehfoogjijedipaehbibmjcajbcbimef',
         github: 'https://github.com/Andrew-Velox/Codeforces-Submission-Fetcher-Extension',

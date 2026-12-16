@@ -47,7 +47,7 @@ export default async function GithubActivity({ user }: { user: string }) {
           <div className="mt-4 space-y-2 sm:mt-5 sm:space-y-3">
             {stats.map((s) => (
               <div key={s.label} className="rounded-xl border border-white/10 bg-black/25 px-2.5 py-2 sm:px-4 sm:py-3">
-                <p className="truncate font-mono text-[9px] uppercase tracking-[0.12em] text-white/50 sm:text-[10px] sm:tracking-[0.18em]">{s.label}</p>
+                <p className="truncate font-mono text-[9px] uppercase tracking-[0.02em] text-white/50 sm:text-[10px] sm:tracking-[0.18em]">{s.label}</p>
                 <p className="mt-0.5 truncate text-base font-semibold text-white sm:mt-1 sm:text-xl">{s.value}</p>
                 <p className="hidden truncate text-[11px] text-white/40 sm:block">{s.note}</p>
               </div>
