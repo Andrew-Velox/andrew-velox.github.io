@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { ActivityItem, ActivityKind } from '../lib/github';
 import PanelHeading from './PanelHeading';
+import { RAIL_X, RailLines, useSteppedRail } from './ui/SteppedRail';
 
 const ICONS: Record<ActivityKind, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
   push: GitCommitHorizontal,
@@ -51,16 +52,28 @@ export default function RecentActivity({ items }: { items: ActivityItem[] }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => setNow(Date.now()), []);
 
+  // The lit stretch has to reach past the icon circle (16px radius) to show
+  const track = useSteppedRail(28, items.length);
+  const { listRef, active, entry } = track;
+
   return (
     <div>
       <PanelHeading icon={Activity}>Recent Activity</PanelHeading>
 
-      <ul className="relative ml-3 mt-5 border-l border-white/10 sm:ml-4 sm:mt-6">
-        {items.map((it) => {
+      <ul ref={listRef} className="relative ml-3 mt-5 sm:ml-4 sm:mt-6">
+        <li aria-hidden className="pointer-events-none absolute inset-0 list-none">
+          <RailLines {...track} left={-RAIL_X} />
+        </li>
+        {items.map((it, i) => {
           const Icon = ICONS[it.kind];
           return (
-            <li key={it.id} className="relative pb-5 pl-6 last:pb-0 sm:pb-7 sm:pl-8">
-              <span className="absolute -left-3 top-0 flex h-6 w-6 items-center justify-center sm:-left-4 sm:h-8 sm:w-8 rounded-full border border-white/20 bg-[#0b0b10] text-white/80">
+            <li key={it.id} {...entry(i)} className="relative pb-5 pl-6 last:pb-0 sm:pb-7 sm:pl-8">
+              <span
+                data-node=""
+                className={`absolute -left-3 top-0 flex h-6 w-6 items-center justify-center rounded-full border bg-[#0b0b10] transition-[border-color,box-shadow,color] duration-300 sm:-left-4 sm:h-8 sm:w-8 ${
+                  active === i ? 'border-white text-white shadow-[0_0_10px_rgba(255,255,255,0.45)]' : 'border-white/20 text-white/70'
+                }`}
+              >
                 <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" strokeWidth={1.75} />
               </span>
 

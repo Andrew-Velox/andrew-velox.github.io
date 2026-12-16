@@ -1,119 +1,24 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { RailLines, useSteppedRail } from './ui/SteppedRail';
 import { activitiesData } from '../data/activities';
 
 type Item = { title: string; link?: string; rank?: string; date?: string; place?: string; note?: string };
 
 const ease = [0.22, 1, 0.36, 1] as const;
-
-// The rail runs straight at X beside each entry and steps out to OUT in the gaps between them.
-// Half pixels keep the 1px line crisp.
-const X = 7.5;
-const OUT = 15.5;
-const TAIL = 16; // length of the lit stretch behind the dot; the rail stays straight this far above and below each entry
-const ROUND = 5; // how far each corner's curve reaches along both of its lines
-
-/**
- * A 45° step from one x to the other, starting around `y`. Both corners are curves whose control point is the
- * corner itself, so every curve leaves and meets its straight lines at their own angle: no kinks.
- */
-function step(from: number, to: number, y: number) {
-  const side = Math.sign(to - from);
-  const size = Math.abs(to - from);
-  const k = ROUND * Math.SQRT1_2; // ROUND measured along the slant
-  return (
-    ` V ${y - ROUND} Q ${from} ${y} ${from + side * k} ${y + k}` +
-    ` L ${to - side * k} ${y + size - k} Q ${to} ${y + size} ${to} ${y + size + ROUND}`
-  );
-}
-
-/** A rail through `stops` (y positions of the entries), from a tail's length above the first, running on to `end`. */
-function steppedPath(stops: number[], end?: number) {
-  const corner = OUT - X + 2 * ROUND; // height of one step
-  let d = `M ${X} ${stops[0] - TAIL} V ${stops[0]}`;
-  for (let i = 1; i < stops.length; i++) {
-    const top = stops[i - 1] + TAIL + ROUND;
-    const bottom = stops[i] - TAIL - corner + ROUND;
-    // Entries too close together keep a straight line rather than folding the steps into each other
-    if (stops[i] - stops[i - 1] >= 2 * (TAIL + corner)) d += `${step(X, OUT, top)}${step(OUT, X, bottom)}`;
-    d += ` V ${stops[i]}`;
-  }
-  return end === undefined ? d : `${d} V ${end}`;
-}
+const TAIL = 16; // length of the lit stretch behind the dot
 
 /** One group's entries on a stepped rail, with a lit dot at the entry being read or pointed at. */
 function Rail({ items }: { items: Item[] }) {
-  const listRef = useRef<HTMLUListElement>(null);
-  const [rail, setRail] = useState<{ d: string; height: number; at: number[] } | null>(null);
-  const [reading, setReading] = useState(0);
-  const [pointed, setPointed] = useState<number | null>(null);
-  const [down, setDown] = useState(true); // which way the dot is heading: it leads, the lit stretch trails
-  const reduceMotion = useReducedMotion();
-  const active = pointed ?? reading;
-  const move = reduceMotion ? { duration: 0 } : ({ duration: 0.55, ease } as const);
-
-  // Measure where the entries sit, then draw the rail through them
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const measure = () => {
-      const stops = Array.from(list.querySelectorAll<HTMLElement>(':scope > li[data-entry]'), (li) => li.offsetTop + 11);
-      if (!stops.length) return;
-      const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      const length = (d: string) => {
-        probe.setAttribute('d', d);
-        return probe.getTotalLength();
-      };
-      // Run on past the last entry, so the lit stretch has somewhere to go there too
-      const d = steppedPath(stops, stops[stops.length - 1] + TAIL);
-      setRail({ d, height: list.offsetHeight, at: stops.map((_, i) => length(steppedPath(stops.slice(0, i + 1)))) });
-    };
-    const ro = new ResizeObserver(measure);
-    ro.observe(list);
-    return () => ro.disconnect();
-  }, [items]);
-
-  // The entry being read is the last one that has scrolled above the middle of the screen
-  useEffect(() => {
-    let lastY = window.scrollY;
-    const update = () => {
-      if (window.scrollY !== lastY) setDown(window.scrollY > lastY);
-      lastY = window.scrollY;
-      const entries = listRef.current?.querySelectorAll<HTMLElement>(':scope > li[data-entry]');
-      if (!entries) return;
-      let current = 0;
-      entries.forEach((li, i) => {
-        if (li.getBoundingClientRect().top < window.innerHeight * 0.55) current = i;
-      });
-      setReading(current);
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
-  }, [items]);
+  const track = useSteppedRail(TAIL, items.length);
+  const { listRef, rail, active, move, entry } = track;
 
   return (
     <ul ref={listRef} className="relative mt-5">
       {rail && (
         <li aria-hidden className="pointer-events-none absolute inset-0 list-none">
-          <svg className="absolute left-0 top-0 w-6 overflow-visible" height={rail.height} fill="none">
-            <path d={rail.d} stroke="rgba(255,255,255,0.14)" strokeWidth="1" shapeRendering="geometricPrecision" />
-          </svg>
-          <svg className="absolute left-0 top-0 w-6 overflow-visible" height={rail.height} fill="none">
-            {/* The lit stretch: one dash of the same path, slid along it with the dot */}
-            <motion.path
-              d={rail.d}
-              stroke="#fff"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeDasharray={`${TAIL} 100000`}
-              initial={false}
-              animate={{ strokeDashoffset: -((rail.at[active] ?? 0) - (down ? TAIL : 0)) }}
-              transition={move}
-            />
-          </svg>
+          <RailLines {...track} />
           <motion.span
             className="absolute left-0 top-0 h-[9px] w-[9px] rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.55)]"
             initial={false}
@@ -131,13 +36,7 @@ function Rail({ items }: { items: Item[] }) {
         return (
           <motion.li
             key={item.title}
-            data-entry=""
-            onPointerEnter={(e) => {
-              if (e.pointerType !== 'mouse') return;
-              if (i !== active) setDown(i > active);
-              setPointed(i);
-            }}
-            onPointerLeave={(e) => e.pointerType === 'mouse' && setPointed(null)}
+            {...entry(i)}
             className="relative pb-10 pl-8 last:pb-0"
             initial={{ opacity: 0, y: 16, filter: 'blur(4px)' }}
             whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
