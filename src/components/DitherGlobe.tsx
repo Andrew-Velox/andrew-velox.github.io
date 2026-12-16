@@ -17,6 +17,10 @@ const SPIN_START = 0.1;
 const SPIN = 0.000018;
 const MAX_STEP_MS = 100;
 const STEPS_PER_MAP_PIXEL = 4;
+// Pulling past the end of the page opens the whole globe. Nothing moves until the pull is this long.
+const WHEEL_PULL = 900; // wheel or trackpad distance needed
+const TOUCH_PULL = 280; // finger distance needed
+
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 const DEFAULT_COLORS: Record<ColorName, string> = {
@@ -26,6 +30,11 @@ const DEFAULT_COLORS: Record<ColorName, string> = {
   cloud: '246 251 255',
   body: '226 232 240',
 };
+
+// Dragging the globe
+const TILT = Math.atan2(0.75, 0.66); // how far the north pole leans away at rest
+const MAX_TILT = 1.45;
+const GLIDE_MS = 420; // how quickly a flick runs out
 
 const PALETTE: ColorName[] = ['deep', 'ocean', 'light', 'cloud'];
 const LAND = landPolygons as unknown as LandPolygon[];
@@ -97,22 +106,41 @@ function getWorldTexture() {
   return worldTexture;
 }
 
-function geometry(width: number, height: number) {
-  const radius = width * 0.68;
-  const centerY = height + Math.sqrt(Math.max(0, radius * radius - (width * width) / 4));
-  return { radius, centerY };
+const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
+
+/** Size and position of the sphere, in CSS pixels. `open` runs from 0 (only its cap) to 1 (all of it). */
+function view(width: number, open: number) {
+  const wide = window.innerWidth >= 640;
+  const closedHeight = Math.max(width / 4, wide ? 208 : 160); // matches the container's aspect and min height
+  const closedRadius = width * 0.68;
+  const closedCenter = closedHeight + Math.sqrt(Math.max(0, closedRadius * closedRadius - (width * width) / 4));
+
+  const top = 44; // room for the satellite
+  const bottom = wide ? 112 : 56; // clear of the sticky bar, or of the copyright chip
+  const size = Math.max(160, Math.min(width * 0.86, window.innerHeight - top - bottom - (wide ? 40 : 16)));
+
+  return {
+    height: lerp(closedHeight, Math.max(closedHeight, top + size + bottom), open),
+    radius: lerp(closedRadius, size / 2, open),
+    centerY: lerp(closedCenter, top + size / 2, open),
+  };
 }
 
-function satelliteOrbit(width: number, height: number): Keyframe[] {
-  const { radius, centerY } = geometry(width, height);
+function satelliteOrbit(width: number, open: number): Keyframe[] {
+  const { height, radius, centerY } = view(width, open);
 
   return Array.from({ length: 97 }, (_, index) => {
     const angle = (index / 96) * TWO_PI - 0.8;
     const depth = Math.cos(angle);
-    const x = Math.sin(angle) * (width * 0.42);
-    const y = height * (0.28 + Math.sin(angle) * 0.1 - depth * 0.16);
-    const horizon = centerY - Math.sqrt(Math.max(0, radius * radius - x * x));
-    const opacity = depth >= 0 ? 1 : Math.max(0, Math.min(1, (horizon - y - 6) / 18));
+    const x = Math.sin(angle) * lerp(width * 0.42, radius * 1.12, open);
+    const y = lerp(
+      height * (0.28 + Math.sin(angle) * 0.1 - depth * 0.16),
+      centerY - radius * (0.3 - Math.sin(angle) * 0.2 + depth * 0.4),
+      open,
+    );
+    // Behind the globe it fades out as it crosses the edge
+    const clearance = Math.hypot(x, y - centerY) - radius;
+    const opacity = depth >= 0 ? 1 : Math.max(0, Math.min(1, (clearance - 6) / 18));
 
     return {
       offset: index / 96,
@@ -138,12 +166,14 @@ export default function DitherGlobe() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const satelliteRef = useRef<HTMLDivElement>(null);
+  const grabRef = useRef<HTMLDivElement>(null);
   const patternId = useId().replace(/:/g, '');
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
-    if (!canvas || !container) return;
+    const grab = grabRef.current;
+    if (!canvas || !container || !grab) return;
 
     const context = canvas.getContext('2d');
     const texture = getWorldTexture();
@@ -166,17 +196,28 @@ export default function DitherGlobe() {
     let threshold = new Float32Array(0);
     let image: ImageData | null = null;
     let pixels: Uint32Array | null = null;
+    let open = 0; // how much of the globe is showing, see view()
+    let spin = 0; // turn added by dragging, in radians
+    let tilt = TILT;
+    let glide = 0; // radians per millisecond left over from a flick
+    let shape = { width: 0, height: 0, radius: 0, centerY: 0 }; // the sphere in canvas pixels
+    let held: { id: number; x: number; y: number; time: number; radius: number } | null = null;
+    let redraw = 0;
 
-    const build = (width: number, height: number) => {
+    const build = (width: number, height: number, radius: number, centerY: number) => {
       const total = width * height;
-      positions = new Int32Array(total);
-      baseLongitude = new Float32Array(total);
-      rowOffsets = new Int32Array(total);
-      light = new Float32Array(total);
-      edge = new Float32Array(total);
-      threshold = new Float32Array(total);
+      if (positions.length !== total) {
+        positions = new Int32Array(total);
+        baseLongitude = new Float32Array(total);
+        rowOffsets = new Int32Array(total);
+        light = new Float32Array(total);
+        edge = new Float32Array(total);
+        threshold = new Float32Array(total);
+      }
+      shape = { width, height, radius, centerY };
+      const lean = Math.cos(tilt);
+      const dip = Math.sin(tilt);
 
-      const { radius, centerY } = geometry(width, height);
       let visiblePixels = 0;
 
       for (let row = 0; row < height; row++) {
@@ -187,8 +228,8 @@ export default function DitherGlobe() {
           if (distance >= 1) continue;
 
           const z = Math.sqrt(1 - distance);
-          const latitude = Math.asin(y * 0.66 - z * 0.75);
-          const longitude = Math.atan2(x, y * 0.75 + z * 0.66);
+          const latitude = Math.asin(Math.max(-1, Math.min(1, y * lean - z * dip)));
+          const longitude = Math.atan2(x, y * dip + z * lean);
 
           positions[visiblePixels] = row * width + column;
           baseLongitude[visiblePixels] = longitude / TWO_PI + 1.5;
@@ -202,14 +243,16 @@ export default function DitherGlobe() {
       }
 
       count = visiblePixels;
-      image = context.createImageData(width, height);
-      pixels = new Uint32Array(image.data.buffer);
+      if (!image || image.width !== width || image.height !== height) {
+        image = context.createImageData(width, height);
+        pixels = new Uint32Array(image.data.buffer);
+      }
     };
 
     const draw = () => {
       if (!image || !pixels || count === 0) return;
       pixels.fill(0);
-      const shift = (SPIN_START + elapsed * SPIN) / TWO_PI;
+      const shift = (SPIN_START + elapsed * SPIN + spin) / TWO_PI;
 
       for (let index = 0; index < count; index++) {
         const u = baseLongitude[index] + shift;
@@ -252,9 +295,14 @@ export default function DitherGlobe() {
         return;
       }
 
-      if (lastFrame) elapsed += Math.min(time - lastFrame, MAX_STEP_MS);
+      const passed = lastFrame ? Math.min(time - lastFrame, MAX_STEP_MS) : 0;
       lastFrame = time;
-      const step = Math.floor((SPIN_START + elapsed * SPIN) / TWO_PI * MAP_W * STEPS_PER_MAP_PIXEL);
+      if (!held) {
+        elapsed += passed;
+        spin += glide * passed;
+        glide *= Math.exp(-passed / GLIDE_MS);
+      }
+      const step = Math.floor((SPIN_START + elapsed * SPIN + spin) / TWO_PI * MAP_W * STEPS_PER_MAP_PIXEL);
       if (step !== lastStep) {
         lastStep = step;
         draw();
@@ -279,12 +327,22 @@ export default function DitherGlobe() {
       const height = Math.max(1, Math.round(bounds.height / resolution));
       canvas.width = width;
       canvas.height = height;
-      if (width > 1 && height > 1) build(width, height);
+      const sphere = view(bounds.width, open);
+      // The part that can be grabbed: a circle exactly over the sphere
+      Object.assign(grab.style, {
+        left: `${bounds.width / 2 - sphere.radius}px`,
+        top: `${sphere.centerY - sphere.radius}px`,
+        width: `${sphere.radius * 2}px`,
+        height: `${sphere.radius * 2}px`,
+        // Closed: up and down still scrolls the page. Open: the globe takes every direction.
+        touchAction: open ? 'none' : 'pan-y',
+      });
+      if (width > 1 && height > 1) build(width, height, sphere.radius / resolution, sphere.centerY / resolution);
       else count = 0;
 
       const resumeAt = Number(orbit?.currentTime ?? 0);
       orbit?.cancel();
-      orbit = satelliteRef.current?.animate(satelliteOrbit(bounds.width, bounds.height), {
+      orbit = satelliteRef.current?.animate(satelliteOrbit(bounds.width, open), {
         duration: 32000,
         iterations: Infinity,
         easing: 'linear',
@@ -295,6 +353,138 @@ export default function DitherGlobe() {
       if (visible) draw();
     };
 
+    // --- Drag to spin, and to tilt once the globe is open --------------------------------------------------------
+    const repaint = () => {
+      if (redraw) return;
+      redraw = requestAnimationFrame(() => {
+        redraw = 0;
+        draw();
+      });
+    };
+
+    const onGrab = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      grab.setPointerCapture(e.pointerId);
+      grab.style.cursor = 'grabbing';
+      glide = 0;
+      held = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, radius: grab.offsetWidth / 2 };
+    };
+
+    const onDrag = (e: PointerEvent) => {
+      if (!held || e.pointerId !== held.id) return;
+      const turn = -(e.clientX - held.x) / held.radius;
+      const lean = opened ? -(e.clientY - held.y) / held.radius : 0;
+      spin += turn;
+      glide = turn / Math.max(8, e.timeStamp - held.time);
+      held = { ...held, x: e.clientX, y: e.clientY, time: e.timeStamp };
+      if (lean) {
+        tilt = Math.max(-MAX_TILT, Math.min(MAX_TILT, tilt + lean));
+        build(shape.width, shape.height, shape.radius, shape.centerY);
+      }
+      repaint();
+    };
+
+    const onDrop = (e: PointerEvent) => {
+      if (!held || e.pointerId !== held.id) return;
+      // Held still before letting go, or less motion wanted: no glide
+      if (e.timeStamp - held.time > 80 || reducedMotion.matches) glide = 0;
+      held = null;
+      grab.style.cursor = '';
+    };
+
+    grab.addEventListener('pointerdown', onGrab);
+    grab.addEventListener('pointermove', onDrag);
+    grab.addEventListener('pointerup', onDrop);
+    grab.addEventListener('pointercancel', onDrop);
+
+    // --- Pull past the end of the page to open the whole globe -------------------------------------------------
+    let target = 0;
+    let opened = false;
+    let easing = 0;
+    let pull = 0;
+    let lastWheel = 0;
+    let wheelFromEnd = false;
+    let settle = 0;
+    let touchStart: number | null = null;
+
+    const atEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
+
+    const apply = (next: number) => {
+      open = next;
+      // Folding back: ease the lean home with it
+      if (!opened) tilt = TILT + (tilt - TILT) * Math.min(1, next);
+      // The height change is picked up by the ResizeObserver, which redraws
+      container.style.height = open ? `${view(container.clientWidth, open).height}px` : '';
+    };
+
+    const moveTo = (next: number) => {
+      target = next;
+      cancelAnimationFrame(easing);
+      if (reducedMotion.matches) return apply(target);
+      let previous = performance.now();
+      const step = (time: number) => {
+        const k = 1 - Math.exp(-Math.max(0, time - previous) / 120);
+        previous = time;
+        const value = Math.abs(target - open) < 0.002 ? target : open + (target - open) * k;
+        apply(value);
+        // Stay at the end of the page while it grows
+        if (opened) window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+        if (value !== target) easing = requestAnimationFrame(step);
+      };
+      easing = requestAnimationFrame(step);
+    };
+
+    const reveal = () => {
+      opened = true;
+      moveTo(1);
+    };
+
+    const close = () => {
+      opened = false;
+      pull = 0;
+      moveTo(0);
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      // A gesture only counts if it began at the end: the momentum of a long scroll must not open it
+      if (e.timeStamp - lastWheel > 200) wheelFromEnd = atEnd();
+      lastWheel = e.timeStamp;
+      if (opened) {
+        if (delta < -20) close();
+        return;
+      }
+      if (delta <= 0 || !wheelFromEnd) return;
+      pull += delta;
+      if (pull >= WHEEL_PULL) reveal();
+      // Pausing starts the count again
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => (pull = 0), 600);
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      // A finger on the open globe is turning it, not asking to close it
+      if (opened && e.target === grab) return void (touchStart = null);
+      touchStart = opened || atEnd() ? e.touches[0].clientY : null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchStart === null) return;
+      const distance = touchStart - e.touches[0].clientY; // positive: finger moving up, scrolling down
+      if (opened) {
+        if (distance < -70) close();
+      } else if (distance >= TOUCH_PULL) reveal();
+    };
+    const onTouchEnd = () => {
+      touchStart = null;
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd);
+    window.addEventListener('touchcancel', onTouchEnd);
+
     const restyle = () => {
       colors = readPalette(canvas);
       lastStep = Number.NaN;
@@ -303,6 +493,13 @@ export default function DitherGlobe() {
 
     const intersection = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      // Scrolled away: fold it back while nobody is looking
+      if (!visible && opened) {
+        opened = false;
+        cancelAnimationFrame(easing);
+        target = 0;
+        apply(0);
+      }
       update();
     });
     const resizeObserver = new ResizeObserver(resize);
@@ -323,6 +520,19 @@ export default function DitherGlobe() {
     return () => {
       orbit?.cancel();
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(easing);
+      cancelAnimationFrame(redraw);
+      grab.removeEventListener('pointerdown', onGrab);
+      grab.removeEventListener('pointermove', onDrag);
+      grab.removeEventListener('pointerup', onDrop);
+      grab.removeEventListener('pointercancel', onDrop);
+      window.clearTimeout(settle);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+      container.style.height = '';
       intersection.disconnect();
       resizeObserver.disconnect();
       themeObserver.disconnect();
@@ -368,6 +578,7 @@ export default function DitherGlobe() {
         </div>
 
         <canvas ref={canvasRef} className="block h-full w-full" style={{ imageRendering: 'pixelated' }} />
+        <div ref={grabRef} className="pointer-events-auto absolute cursor-grab select-none rounded-full" />
 
         <noscript>
           <svg viewBox="0 0 720 200" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
