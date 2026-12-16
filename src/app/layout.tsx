@@ -16,11 +16,12 @@ import RightClickNotice from "../components/RightClickNotice";
 import GreetingToast from "../components/GreetingToast";
 import CursorFollower from "../components/CursorFollower";
 import { UMAMI_WEBSITE_ID } from "../lib/umami";
+import { SITE_URL } from "../lib/site";
 // import RotatingBackground from "../components/RotatingBackground";
 // import ParticlesBackground from "../components/ParticlesBackground";
 // import BgGif from "../components/BgGif";
 // import ParticlesBackground from "../components/ParticlesBackground";
- import Petfolio from "../components/Petfolio";
+ // import Petfolio from "../components/Petfolio";
  // import SpiderWeb from "../components/SpiderWeb";
 
 const geistSans = Geist({
@@ -33,9 +34,22 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const DESCRIPTION = "Mohabbat is a software engineer who loves Rust. Projects, open source work, contest results and GitHub activity.";
+
 export const metadata: Metadata = {
+  // Makes the preview image and other relative links absolute
+  metadataBase: new URL(SITE_URL),
   title: "Mohabbat",
-  description: "I love Rust",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Mohabbat",
+    title: "Mohabbat · Software Engineer",
+    description: DESCRIPTION,
+    url: "/",
+    images: [{ url: "/images/profile/prof.jpg", width: 640, height: 640, alt: "Mohabbat" }],
+  },
+  twitter: { card: "summary", creator: "@mohabbat__vlx", images: ["/images/profile/prof.jpg"] },
 };
 
 // Read at build time so any image dropped into public/images/backgrounds
