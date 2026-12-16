@@ -99,7 +99,7 @@ export default function CursorFollower() {
         function showPose(name) {
             if (pet.dataset.pose === name) return;
             pet.dataset.pose = name;
-            pet.src = `/images/zeni/zeni-${name}.webp`;
+            pet.src = `/images/cat-cursor/cat-${name}.webp`;
         }
 
         function place() {
@@ -216,17 +216,17 @@ export default function CursorFollower() {
             <g data-beam="" fill="none" strokeLinecap="round" strokeLinejoin="round">
                 <g clipPath="url(#zeni-bolt-reveal)" mask="url(#zeni-tail)">
                     <defs><path id="zeni-thunder-trail" /></defs>
-                    <use href="#zeni-thunder-trail" stroke="#eaa32e" strokeWidth="7" opacity=".35" />
-                    <use href="#zeni-thunder-trail" stroke="#fff0a4" strokeWidth="2.2" opacity="1" />
-                    <path data-forks="" stroke="#ffcf61" strokeWidth="1.25" />
+                    <use href="#zeni-thunder-trail" stroke="#2878ff" strokeWidth="7" opacity=".35" />
+                    <use href="#zeni-thunder-trail" stroke="#c4e2ff" strokeWidth="2.2" opacity="1" />
+                    <path data-forks="" stroke="#72baff" strokeWidth="1.25" />
                 </g>
             </g>
             <g data-impact="">
                 <path d="M-5 0L-18 2 M4 -3L15 -13 M2 5L6 16 M-3 -4L-7 -12 M7 2L19 5"
-                    opacity="0" fill="none" stroke="#ffe292" strokeWidth="1.8" strokeLinecap="round" />
+                    opacity="0" fill="none" stroke="#c4e2ff" strokeWidth="1.8" strokeLinecap="round" />
             </g>
         </svg>
-        <img ref={sprite} hidden aria-hidden="true" alt="" draggable={false} src="/images/zeni/zeni-sit.webp"
+        <img ref={sprite} hidden aria-hidden="true" alt="" draggable={false} src="/images/cat-cursor/cat-sit.webp"
             style={{ width: WIDTH, height: HEIGHT }}
             className="pointer-events-none fixed top-0 left-0 z-[100] select-none object-contain object-bottom transition-none [image-rendering:pixelated]" />
         </>
