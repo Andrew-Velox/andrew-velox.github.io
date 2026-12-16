@@ -6,9 +6,7 @@ import { FooterLink } from './FooterLink';
 import { socialLinks } from './socialLinks';
 import SakuraTree from './SakuraTree';
 import DitherGlobe from './DitherGlobe';
-
-const COUNTER_URL =
-  'https://count.getloli.com/@mohabbat-portfolio?name=mohabbat-portfolio&theme=booru-lewd&padding=4&offset=0&align=center&scale=1&pixelated=1&darkmode=0';
+import VisitorCounter from './VisitorCounter';
 
 export default function DynamicFooter() {
   // The contact page is the "let's talk" page already, so it goes without the globe footer
@@ -32,8 +30,7 @@ export default function DynamicFooter() {
             </p>
 
             {/* Small screens have no sticky bar, so the visitor counter lives here */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={COUNTER_URL} alt="Visitor count" loading="lazy" className="pointer-events-none relative z-10 mx-auto -mb-0.5 mt-6 h-10 w-auto object-contain sm:hidden" />
+            <VisitorCounter className="pointer-events-none relative z-10 mx-auto -mb-0.5 mt-6 h-10 w-auto object-contain sm:hidden" />
             <div className="flex flex-col items-center gap-4 sm:mt-8">
               <a href="/contact" className="btn-rim btn-rim-blue">
                 Get in touch
@@ -90,8 +87,7 @@ export default function DynamicFooter() {
             © {new Date().getFullYear()} Mohabbat
           </div>
 
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={COUNTER_URL} alt="Visitor count" loading="lazy" className="h-12 w-auto shrink-0 object-contain" />
+          <VisitorCounter className="h-12 w-auto shrink-0 object-contain" />
 
           <div className="flex shrink-0 items-center gap-4">
             {socialLinks.map((link) => (

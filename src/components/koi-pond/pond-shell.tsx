@@ -40,7 +40,7 @@ const NET = (() => {
   const warp = ([x, y]: Point) => {
     const wx = x + Math.sin((y / TILE_H) * Math.PI * 6) * 6;
     const wy = y + Math.sin((x / TILE_W) * Math.PI * 8) * 6;
-    return `${wx.toFixed(1)} ${wy.toFixed(1)}`;
+    return `${Math.round(wx)} ${Math.round(wy)}`;
   };
 
   // Include cells just outside the tile: they reach into it.
@@ -68,7 +68,7 @@ const NET = (() => {
       // Walk each wall in small steps so the bend shows.
       const steps = cell.flatMap((a, i) => {
         const b = cell[(i + 1) % cell.length];
-        return Array.from({ length: 6 }, (_, k) => warp([a[0] + ((b[0] - a[0]) * k) / 6, a[1] + ((b[1] - a[1]) * k) / 6]));
+        return Array.from({ length: 4 }, (_, k) => warp([a[0] + ((b[0] - a[0]) * k) / 4, a[1] + ((b[1] - a[1]) * k) / 4]));
       });
       return `M${steps.join("L")}Z`;
     })
@@ -80,17 +80,20 @@ export function PondWaves() {
   const id = useId();
   const net = `${id}net`;
   const shade = `${id}shade`;
+  const lines = `${id}lines`;
   return (
     <svg className="pond-net pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
       {/* Blue light on dark water, white light by day */}
       <style>{".light .pond-net{--net:255 255 255}"}</style>
       <defs>
+        {/* Written once and drawn three times: it is by far the longest thing in the page */}
+        <path id={lines} d={NET} />
         <pattern id={net} width={TILE_W} height={TILE_H} patternUnits="userSpaceOnUse">
           <g fill="none" strokeLinejoin="round" style={{ stroke: "rgb(var(--net, 74 151 245))" }}>
             {/* Wide faint strokes under a thin one make a soft glow */}
-            <path d={NET} strokeWidth="9" strokeOpacity="0.05" />
-            <path d={NET} strokeWidth="4" strokeOpacity="0.09" />
-            <path d={NET} strokeWidth="1.4" strokeOpacity="0.22" />
+            <use href={`#${lines}`} strokeWidth="9" strokeOpacity="0.05" />
+            <use href={`#${lines}`} strokeWidth="4" strokeOpacity="0.09" />
+            <use href={`#${lines}`} strokeWidth="1.4" strokeOpacity="0.22" />
           </g>
         </pattern>
         {/* Dims the net in places, as if the light were uneven */}

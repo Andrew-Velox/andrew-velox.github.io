@@ -78,7 +78,7 @@ const Card = React.memo(({ index, src, transform, cardW, cardH, onClick, label, 
               <img
                 src={src}
                 alt={label}
-                className="pointer-events-none min-h-0 w-full flex-1 rounded-[5px] bg-[#111] object-cover object-top"
+                className="skeleton pointer-events-none min-h-0 w-full flex-1 rounded-[5px] object-cover object-top"
                 loading="lazy"
                 draggable={false}
                 onError={(e) => {

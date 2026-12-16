@@ -139,6 +139,15 @@ export default function SkillRing({ groups }: { groups: SkillGroup[] }) {
       />
 
       <div ref={boxRef} className="relative w-full select-none" style={{ height: width ? height : 240 }}>
+        {/* Three empty arcs until the box has been measured */}
+        {width === 0 && (
+          <svg aria-hidden className="skeleton-pulse pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet" fill="none" stroke="rgba(255,255,255,0.08)">
+            {[180, 135, 90].map((r) => (
+              <path key={r} d={`M ${200 - r} 220 A ${r} ${r} 0 0 1 ${200 + r} 220`} strokeWidth="26" strokeLinecap="round" strokeDasharray="26 42" />
+            ))}
+          </svg>
+        )}
+
         {/* The arcs the skills ride on */}
         {width > 0 && (
           <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" fill="none">

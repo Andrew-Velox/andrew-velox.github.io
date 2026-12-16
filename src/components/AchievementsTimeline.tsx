@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { RailLines, useSteppedRail } from './ui/SteppedRail';
 import { activitiesData } from '../data/activities';
@@ -13,9 +14,12 @@ const TAIL = 16; // length of the lit stretch behind the dot
 function Rail({ items }: { items: Item[] }) {
   const track = useSteppedRail(TAIL, items.length);
   const { listRef, rail, active, move, entry } = track;
+  // The entries start hidden and fade in on scroll, so there is nothing to see until the page is interactive
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
 
   return (
-    <ul ref={listRef} className="relative mt-5">
+    <ul ref={listRef} className={`relative mt-5 ${ready ? '' : 'skeleton-rows'}`}>
       {rail && (
         <li aria-hidden className="pointer-events-none absolute inset-0 list-none">
           <RailLines {...track} />

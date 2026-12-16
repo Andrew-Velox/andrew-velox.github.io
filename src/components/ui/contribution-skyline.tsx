@@ -1022,61 +1022,64 @@ export default function ContributionSkyline({
         </div>
       </header>
 
-      <motion.div
-        ref={boxRef}
-        tabIndex={0}
-        role="img"
-        aria-label={`${title}: ${total} ${noun[1]}. Use the arrow keys to read each day.`}
-        className={`relative mt-4 select-none rounded-[18px] outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/50 ${sky ? "cursor-grab active:cursor-grabbing" : "cursor-default"} touch-pan-y`}
-        style={{ height: H }}
-        initial={reduce ? false : { opacity: 0, y: 10 }}
-        animate={seen ? { opacity: 1, y: 0 } : undefined}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        onPointerMove={onMove}
-        onPointerDown={onDown}
-        onPointerUp={onUp}
-        onPointerCancel={() => (drag.current = null)}
-        onPointerLeave={(e) =>
-          e.pointerType === "mouse" && !drag.current && setHoverCell(null)
-        }
-        onKeyDown={onKey}
-        onBlur={() => setHoverCell(null)}
-      >
-        <canvas
-          ref={cvRef}
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full"
-        />
-        <div
-          ref={tipEl}
-          className="pointer-events-none absolute left-0 top-0 z-10"
-          style={{
-            transform: `translate(${tipPos.current.x}px, ${tipPos.current.y - 8}px) translate(-50%, -100%)`,
-          }}
+      {/* Holds the placeholder: the graph itself starts invisible, so it cannot */}
+      <div className="graph-holder relative">
+        <motion.div
+          ref={boxRef}
+          tabIndex={0}
+          role="img"
+          aria-label={`${title}: ${total} ${noun[1]}. Use the arrow keys to read each day.`}
+          className={`relative mt-4 select-none rounded-[18px] outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/50 ${sky ? "cursor-grab active:cursor-grabbing" : "cursor-default"} touch-pan-y`}
+          style={{ height: H }}
+          initial={reduce ? false : { opacity: 0, y: 10 }}
+          animate={seen ? { opacity: 1, y: 0 } : undefined}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          onPointerMove={onMove}
+          onPointerDown={onDown}
+          onPointerUp={onUp}
+          onPointerCancel={() => (drag.current = null)}
+          onPointerLeave={(e) =>
+            e.pointerType === "mouse" && !drag.current && setHoverCell(null)
+          }
+          onKeyDown={onKey}
+          onBlur={() => setHoverCell(null)}
         >
-          <AnimatePresence>
-            {hc && tip && (
-              <motion.div
-                key="tip"
-                className="whitespace-nowrap rounded-[11px] bg-[#252a34]/95 px-2.5 py-1.5 text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,.65)] backdrop-blur-md"
-                initial={{ opacity: 0, y: 4, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4, scale: 0.96 }}
-                transition={{ duration: 0.14 }}
-              >
-                <span className="block text-[13px] font-semibold tabular-nums">
-                  {hc.v === 0
-                    ? "Nothing"
-                    : `${hc.v} ${hc.v === 1 ? noun[0] : noun[1]}`}
-                </span>
-                <span className="block text-[11px] text-white/60">
-                  {longDate(hc.date)}
-                </span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </motion.div>
+          <canvas
+            ref={cvRef}
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full"
+          />
+          <div
+            ref={tipEl}
+            className="pointer-events-none absolute left-0 top-0 z-10"
+            style={{
+              transform: `translate(${tipPos.current.x}px, ${tipPos.current.y - 8}px) translate(-50%, -100%)`,
+            }}
+          >
+            <AnimatePresence>
+              {hc && tip && (
+                <motion.div
+                  key="tip"
+                  className="whitespace-nowrap rounded-[11px] bg-[#252a34]/95 px-2.5 py-1.5 text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,.65)] backdrop-blur-md"
+                  initial={{ opacity: 0, y: 4, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                  transition={{ duration: 0.14 }}
+                >
+                  <span className="block text-[13px] font-semibold tabular-nums">
+                    {hc.v === 0
+                      ? "Nothing"
+                      : `${hc.v} ${hc.v === 1 ? noun[0] : noun[1]}`}
+                  </span>
+                  <span className="block text-[11px] text-white/60">
+                    {longDate(hc.date)}
+                  </span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </motion.div>
+      </div>
 
       <div
         className={`mt-4 flex flex-wrap items-center gap-2 ${narrow ? "" : "justify-between"}`}

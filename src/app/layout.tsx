@@ -4,12 +4,12 @@ import path from "path";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
-import MediaPreloader from "../components/MediaPreloader";
 import DynamicFooter from "../components/DynamicFooter";
 import SiteNavbar from "../components/SiteNavbar";
 import { LIGHT_MODE_ENABLED } from "../lib/toggleTheme";
 import type { Track } from "../components/MusicPlayer";
 import LoadingScreen from "../components/LoadingScreen";
+import ServiceWorker from "../components/ServiceWorker";
 // import ChatBot from "../components/ChatBot";
 // import ClickFireworks from "../components/ClickFireworks";
 import RightClickNotice from "../components/RightClickNotice";
@@ -90,6 +90,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={LIGHT_MODE_ENABLED ? "[color-scheme:light_dark]" : "[color-scheme:dark]"} suppressHydrationWarning>
       <head>
+        {/* The loading screen is for the first visit: on a reload or a later page in this tab it never paints */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(sessionStorage.getItem('seen'))document.documentElement.classList.add('seen');else sessionStorage.setItem('seen','1')}catch(e){}`,
+          }}
+        />
         {/* Apply the saved theme before first paint (saved choice, else the device's colour scheme) so there is no flash */}
         {LIGHT_MODE_ENABLED && (
           <script
@@ -104,7 +110,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <LoadingScreen />
-        <MediaPreloader />
+        <ServiceWorker />
         {/* <ClickFireworks /> */}
         <RightClickNotice />
         <GreetingToast />

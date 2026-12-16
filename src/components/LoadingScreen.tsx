@@ -43,6 +43,12 @@ export default function LoadingScreen() {
   const screen = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // Seen already in this tab (see the script in layout.tsx): CSS has hidden it, so just take it away
+    if (document.documentElement.classList.contains('seen')) {
+      setIsLoading(false);
+      return;
+    }
+
     let mounted = true;
     let safetyTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -101,9 +107,6 @@ export default function LoadingScreen() {
         hide ? 'loader-done pointer-events-none' : ''
       }`}
     >
-      {/* React preloads these, so the scene is there with the first paint */}
-      <link rel="preload" as="image" href="/images/loader/planet.webp" />
-
       {STARS.map(([left, top, delay]) => (
         <span key={`${left}-${top}`} className="loader-star" style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${delay}s` }} />
       ))}

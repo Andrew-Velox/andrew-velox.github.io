@@ -1,4 +1,5 @@
-import TrafficInsightsChart, { type TrafficPoint } from './TrafficInsightsChart';
+import LazyTrafficChart from './LazyTrafficChart';
+import type { TrafficPoint } from './TrafficInsightsChart';
 
 type UmamiMetric = { value: number; prev?: number };
 type UmamiStats = { visitors: UmamiMetric; pageviews: UmamiMetric };
@@ -262,7 +263,7 @@ export default async function TrafficInsights() {
               Views
             </span>
           </div>
-          <TrafficInsightsChart points={data.points} />
+          <LazyTrafficChart points={data.points} />
         </>
       ) : (
         <div className="flex min-h-52 items-center justify-center px-4 py-8">

@@ -154,7 +154,7 @@ function Preview({ anchor, profile }: { anchor: DOMRect | null; profile: SocialP
 function Card({ profile }: { profile: SocialProfile }) {
   if (profile.preview) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={profile.preview} alt="" className="h-full w-full rounded-lg object-cover object-top" />;
+    return <img src={profile.preview} alt="" className="skeleton h-full w-full rounded-lg object-cover object-top" />;
   }
   return (
     <div className="relative h-full overflow-hidden rounded-lg bg-[#111113]">

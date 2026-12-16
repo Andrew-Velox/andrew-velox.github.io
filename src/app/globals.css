@@ -308,6 +308,7 @@ button:focus-visible > .project-preview .project-window {
 .loader { --k: 2; --px: 2px; background: #101010; }
 @media (min-width: 640px) and (min-height: 620px) { .loader { --k: 3; --px: 3px; } }
 html.light .loader { background: #efefef; }
+html.seen .loader { display: none; }
 .loader-cat { position: relative; z-index: 2; width: calc(52 * var(--px)); height: calc(54 * var(--px)); margin: 0 auto calc(-6 * var(--px)); image-rendering: pixelated; }
 .loader-cat img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
 .loader-blink { opacity: 0; animation: loader-blink 2.6s steps(1) -1.9s infinite; }
@@ -396,3 +397,17 @@ html.light .loader-star { background: #4a6f96; }
 /* The chart is focusable, so a click or tap drew the browser's box round it. Keep a soft one for the keyboard only. */
 .traffic-chart :focus { outline: none; }
 .traffic-chart :focus-visible { outline: 1px solid rgb(255 255 255 / 0.25); outline-offset: 4px; }
+
+/* Skeletons: placeholders for the parts that arrive late. CSS only, and each stops after a while rather than
+   animating for ever. */
+.skeleton { background-color: rgb(255 255 255 / 0.05); background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.08) 50%, transparent 70%); background-size: 200% 100%; background-repeat: no-repeat; animation: skeleton-sweep 1.4s linear 12; }
+.skeleton-pulse { animation: skeleton-pulse 1.4s ease-in-out 12; }
+/* The contribution graph: a grid of cells until the canvas is first drawn (which gives it a width) */
+.graph-holder:has(canvas:not([width]))::before { content: ''; position: absolute; inset: 16px 0 0; background: rgb(255 255 255 / 0.07); -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px), repeating-linear-gradient(#000 0 10px, transparent 10px 13px); mask-image: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px), repeating-linear-gradient(#000 0 10px, transparent 10px 13px); mask-composite: intersect; animation: skeleton-pulse 1.4s ease-in-out 12; }
+/* The activities list: a title and a date line per entry until the page is interactive */
+.skeleton-rows { background: linear-gradient(transparent 6px, rgb(255 255 255 / 0.08) 6px 18px, transparent 18px) 40px 0 / 45% 58px repeat-y, linear-gradient(transparent 28px, rgb(255 255 255 / 0.05) 28px 37px, transparent 37px) 40px 0 / 28% 58px repeat-y; animation: skeleton-pulse 1.4s ease-in-out 12; }
+@keyframes skeleton-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes skeleton-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .skeleton-pulse, .skeleton-rows, .graph-holder::before { animation: none; }
+}

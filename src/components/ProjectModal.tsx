@@ -134,7 +134,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
 
         <div className="min-h-0 overflow-y-auto rounded-lg bg-[#111]">
           {project.image && (
-            <div className="relative aspect-[1280/620] w-full">
+            <div className="skeleton relative aspect-[1280/620] w-full">
               <Image src={project.image} alt={project.title} fill sizes="(min-width: 800px) 760px, 100vw" className="object-cover object-top" priority />
             </div>
           )}
