@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, Briefcase, FolderOpen, GitMerge, House, Moon, Sparkles, Sun, Trophy } from 'lucide-react';
 import MusicPanel, { WaveIcon, type Track } from './MusicPlayer';
@@ -56,7 +57,9 @@ export default function MobileDock({
 
   // Step out of the way once the globe scrolls in, so the dock never covers it
   const [atEnd, setAtEnd] = useState(false);
+  const pathname = usePathname(); // the footer differs per page, so look again after navigating
   useEffect(() => {
+    setAtEnd(false);
     const globe = document.querySelector('[data-footer-globe]');
     if (!globe) return;
     const io = new IntersectionObserver(([entry]) => {
@@ -65,7 +68,7 @@ export default function MobileDock({
     }, { rootMargin: '0px 0px -72px 0px' }); // the dock's own height plus its gap
     io.observe(globe);
     return () => io.disconnect();
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (!musicOpen) return;
