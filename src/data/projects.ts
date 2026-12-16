@@ -22,7 +22,7 @@ export const projects: Project[] = [
       image: '/images/projects/ziex_devtool.webp',
   },
   {
-        id: 1,
+        id: 3,
         title: 'RAG Content Platform',
         description: 'An advanced backend system powered by RAG (Retrieval-Augmented Generation) technology. Features smart blog indexing with vector database for interactive Q&A, plus a private study assistant that summarizes documents. Built as a centralized API for seamless web and mobile integration.',
         tags: ['RAG', 'Vector DB', 'LLM', 'Python', 'REST API', 'AI/ML'],
@@ -32,7 +32,7 @@ export const projects: Project[] = [
         image: '/images/projects/my_rag.webp',
     },
     {
-        id: 2,
+        id: 4,
         title: 'Meow Chat',
         description: 'A modern, Discord-inspired real-time chat application implemented with Django and WebSockets. It supports private messaging, group conversations, file sharing, and a polished dark-themed user interface. Demo credentials: user1 / demo1234.',
         tags: ['Django', 'Webhook', 'HTMX','n8n','AI APIs'],
@@ -42,7 +42,7 @@ export const projects: Project[] = [
         image: '/images/projects/discord_chat.webp',
     },
     {
-        id: 3,
+        id: 5,
         title: 'Mew Shop',
         description: 'A modern, responsive Next.js website featuring a comprehensive navigation bar, an engaging homepage, and an SEO-optimized structure prepared for integration with a Django backend API.',
         tags: ['Django', 'DRF', 'React', 'Next.js', 'Tailwind CSS'],
@@ -52,7 +52,7 @@ export const projects: Project[] = [
         image: '/images/projects/shop.webp',
     },
     {
-        id: 4,
+        id: 6,
         title: 'CF Fetcher',
         description: 'A Chrome extension that retrieves accepted Codeforces submissions and compiles them into a ZIP archive containing rating-organized README.md files. The archive can be uploaded to a GitHub repository to document and showcase problem-solving accomplishments.',
         tags: ['Python', 'Java Script', 'HTML'],
@@ -72,7 +72,7 @@ export const projects: Project[] = [
     //     image: '/images/projects/project4.png',
     // },
     {
-        id: 6,
+        id: 7,
         title: 'GUCC Website AI Chatbot',
         description: 'Contributed a RAG-based AI chatbot assistant to my university computer club website. The club president can upload documents via Django admin panel, which are automatically indexed into a vector database. The chatbot intelligently answers queries based on the uploaded content.',
         tags: ['RAG', 'Django', 'Vector DB', 'LLM', 'Python',],
