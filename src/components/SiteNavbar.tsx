@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import { Activity, Briefcase, GitMerge, Layers, LayoutGrid, Sparkles, Trophy } from 'lucide-react';
 import ThemeSwitch from './ThemeSwitch';
+import MobileDock from './MobileDock';
 import { LIGHT_MODE_ENABLED } from '../lib/toggleTheme';
 import MusicPanel, { WaveIcon, type Track } from './MusicPlayer';
 
@@ -194,7 +195,7 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
 
   return (
     <>
-      <header className="theme-flip pointer-events-none fixed inset-x-0 top-0 z-[70] flex justify-center">
+      <header className="theme-flip pointer-events-none fixed inset-x-0 top-0 z-[70] hidden justify-center sm:flex">
         {/* Theme pull-cord: hangs from the top-right corner of the screen (before the notch, so an open notch overlaps it) */}
         {LIGHT_MODE_ENABLED && <ThemeSwitch />}
 
@@ -427,6 +428,9 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
           </motion.nav>
         </motion.div>
       </header>
+
+      {/* Small screens: no notch, a bottom dock instead */}
+      <MobileDock links={LINKS} active={active} onHome={onHome} tracks={tracks} playing={playing} onPlayingChange={setPlaying} />
     </>
   );
 }
