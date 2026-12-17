@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { Award, Trophy } from 'lucide-react';
 import { RailLines, useSteppedRail } from './ui/SteppedRail';
 import { activitiesData } from '../data/activities';
 
@@ -9,6 +10,38 @@ type Item = { title: string; link?: string; rank?: string; date?: string; place?
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const TAIL = 16; // length of the lit stretch behind the dot
+
+/**
+ * The result of an entry. A place in a contest reads as a number (the # is quieter than the figure), a win gets a gold
+ * trophy and a shortlist a blue medal, so the best results stand out from the list without shouting.
+ */
+function RankBadge({ rank }: { rank: string }) {
+  const place = /^\d+$/.test(rank);
+  const win = /champion/i.test(rank);
+  const tone = win
+    ? 'border-amber-300/30 bg-amber-300/[0.08] text-amber-200 shadow-[inset_0_1px_0_rgba(252,211,77,0.18)]'
+    : place
+      ? 'border-white/10 bg-white/[0.04] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+      : 'border-sky-300/25 bg-sky-300/[0.07] text-sky-200 shadow-[inset_0_1px_0_rgba(125,211,252,0.16)]';
+  return (
+    <span
+      className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] leading-none ${tone} ${
+        place ? 'font-mono tabular-nums' : 'font-medium'
+      }`}
+    >
+      {win && <Trophy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />}
+      {!win && !place && <Award className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />}
+      {place ? (
+        <>
+          <span className="text-white/40">#</span>
+          {rank}
+        </>
+      ) : (
+        rank
+      )}
+    </span>
+  );
+}
 
 /** One group's entries on a stepped rail, with a lit dot at the entry being read or pointed at. */
 function Rail({ items }: { items: Item[] }) {
@@ -34,8 +67,6 @@ function Rail({ items }: { items: Item[] }) {
       )}
 
       {items.map((item, i) => {
-        const top = /champion|finalist/i.test(item.rank ?? '');
-        const label = /^\d+$/.test(item.rank ?? '') ? `#${item.rank}` : item.rank;
         const meta = [item.place, item.date, item.note].filter(Boolean).join(' · ');
         return (
           <motion.li
@@ -62,15 +93,7 @@ function Rail({ items }: { items: Item[] }) {
                   item.title
                 )}
               </h4>
-              {label && (
-                <span
-                  className={`shrink-0 rounded-lg border px-3 py-1 text-sm font-medium ${
-                    top ? 'border-white/30 bg-white/10 text-white' : 'border-white/15 bg-white/5 text-white/80'
-                  }`}
-                >
-                  {label}
-                </span>
-              )}
+              {item.rank && <RankBadge rank={item.rank} />}
             </div>
             {meta && <p className="mt-1 text-xs text-white/40">{meta}</p>}
           </motion.li>
