@@ -136,7 +136,7 @@ const contributions = [
 
 export default function NewHome() {
   return (
-    <main className={`self-start w-full max-w-6xl max-xl:max-w-none mx-auto px-0 ${SHOW_CONTENTS_NAV ? 'xl:grid xl:grid-cols-[150px_minmax(0,1fr)] xl:items-start xl:gap-7' : ''} xl:px-3 pt-2 sm:pt-15 pb-0 relative z-20 transition-[padding] duration-500 ease-out`}>
+    <main className={`self-start w-full max-w-6xl max-xl:max-w-none mx-auto px-0 ${SHOW_CONTENTS_NAV ? 'xl:grid xl:grid-cols-[150px_minmax(0,1fr)] xl:items-start xl:gap-7' : ''} xl:px-3 pt-5 sm:pt-15 pb-0 relative z-20 transition-[padding] duration-500 ease-out`}>
       {SHOW_CONTENTS_NAV && <PageContentsNav />}
       <ProfileCard
         className="xl:col-start-2 xl:row-start-1"
