@@ -27,6 +27,7 @@ export default async function GithubActivity({ user }: { user: string }) {
 
       {contributionDays.length > 0 && (
         <ContributionSkyline
+          defaultSkyline
           title="Contributions"
           data={contributionDays.map((day) => day.count)}
           endDate={new Date(`${contributionDays[contributionDays.length - 1].date}T00:00:00Z`)}
