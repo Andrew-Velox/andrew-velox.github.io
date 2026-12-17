@@ -51,21 +51,21 @@ export default function ProfileCard({
           <ProfileImage
             src="/images/profile/prof.jpg"
             alt="Mohabbat"
-            enableOrbGyro
-            orbScale={170}
+            decoration="fluff"
             className="w-[136px] h-[136px] rounded-full object-cover shadow-xl transition-[width,height] duration-500 ease-out"
           />
         </div>
 
         {/* Identity */}
         <div className="relative z-10 mt-3 font-mono text-center sm:text-left">
-          <div className="flex items-center justify-center sm:justify-start gap-2">
+          {/* On small screens the sticker hangs off the name (absolute), so the name alone is what is centred; from sm up it sits beside it as before */}
+          <div className="relative mx-auto flex w-fit items-center gap-2 sm:mx-0">
             <h1 className="text-2xl sm:text-3xl font-semibold text-white transition-[font-size,line-height] duration-500 ease-out">Mohabbat</h1>
             {/* Victory-hand sticker from Shivam Singh Mer's portfolio repo */}
             <button
               type="button"
               aria-label="Play victory sound"
-              className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-8 sm:w-8"
+              className="absolute left-full top-1/2 ml-2 inline-flex h-7 w-7 -translate-y-1/2 shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:static sm:ml-0 sm:h-8 sm:w-8 sm:translate-y-0"
               onPointerEnter={(event) => {
                 if (event.pointerType !== 'mouse') return;
                 mouseOn.current = true;

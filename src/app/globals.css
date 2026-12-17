@@ -411,3 +411,81 @@ html.light .loader-star { background: #4a6f96; }
 @media (prefers-reduced-motion: reduce) {
   .skeleton, .skeleton-pulse, .skeleton-rows, .graph-holder::before { animation: none; }
 }
+
+/* The ring round the profile picture: drawn in a 220 x 120 box centred just below the picture's middle, tilted like the loader's */
+.avatar-orbit { position: absolute; left: 50%; top: calc(50% + 8px); width: 220px; height: 120px; margin: -60px 0 0 -110px; pointer-events: none; }
+.avatar-orbit > svg { display: block; overflow: visible; }
+/* The two halves are split along the ring's long axis */
+.avatar-orbit-back { clip-path: polygon(-12px 94.98px, 232px 25.02px, 232px -10px, -12px -10px); }
+.avatar-orbit-front { clip-path: polygon(-12px 94.98px, 232px 25.02px, 232px 130px, -12px 130px); }
+.avatar-orbit-track { stroke: rgba(74, 151, 245, 0.34); stroke-width: 1; transition: stroke 300ms; }
+.avatar-orbit-tail, .avatar-orbit-head { animation: avatar-orbit-run 9s linear infinite; }
+.avatar-orbit-tail { stroke: rgba(74, 151, 245, 0.6); stroke-width: 1.6; stroke-dasharray: 34 66; transition: stroke-dasharray 400ms; }
+.avatar-orbit-head { stroke: #3b8df0; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 8 92; --len: 8; }
+.avatar-orbit-tail { --len: 34; }
+.avatar-orbit-craft { position: absolute; left: 0; top: 0; width: 22px; height: 11px; offset-rotate: 0deg; animation: avatar-orbit-fly 9s linear infinite; }
+.avatar-orbit-craft svg { display: block; }
+.avatar-host:hover .avatar-orbit-track { stroke: rgba(74, 151, 245, 0.6); }
+.avatar-host:hover .avatar-orbit-tail { stroke-dasharray: 62 38; --len: 62; }
+@keyframes avatar-orbit-run { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: calc(var(--len) - 100); } }
+@keyframes avatar-orbit-fly { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .avatar-orbit-tail, .avatar-orbit-head, .avatar-orbit-craft { animation: none; }
+  .avatar-orbit-tail { stroke-dashoffset: 34; }
+  .avatar-orbit-head { stroke-dashoffset: 8; }
+  .avatar-orbit-craft { offset-distance: 12%; }
+}
+
+/* The snow hood round the profile picture: centred on it, over the picture and under the presence dot */
+.avatar-snow { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; z-index: 5; pointer-events: none; overflow: visible; }
+.avatar-snow-hood { animation: avatar-snow-breathe 5s ease-in-out infinite; transform-origin: 100px 100px; }
+.avatar-snow-flake { transform-box: fill-box; transform-origin: center; animation: avatar-snow-twinkle 3.2s ease-in-out infinite; }
+.avatar-snow-fall { animation: avatar-snow-twinkle 3.2s ease-in-out infinite, avatar-snow-drift 6s linear infinite; }
+@keyframes avatar-snow-breathe { 50% { transform: scale(1.015); } }
+@keyframes avatar-snow-twinkle { 0%, 100% { opacity: 0.45; transform: rotate(0deg) scale(0.9); } 50% { opacity: 1; transform: rotate(30deg) scale(1.1); } }
+@keyframes avatar-snow-drift { from { translate: 0 -4px; } to { translate: 3px 14px; } }
+@media (prefers-reduced-motion: reduce) {
+  .avatar-snow-hood, .avatar-snow-flake, .avatar-snow-fall { animation: none; }
+}
+
+/* The fluffy ring round the profile picture: centred on it, over the picture and under the presence dot */
+.avatar-fluff { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; z-index: 5; pointer-events: none; overflow: visible; }
+
+/* The eyes on the fluffy top blink: open for most of the time, then shut and open again in a moment */
+.avatar-fluff-eye { transform-box: fill-box; transform-origin: center; animation: avatar-fluff-blink 4.8s ease-in-out infinite; }
+@keyframes avatar-fluff-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(0.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-fluff-eye { animation: none; }
+}
+
+/* Snow on the fluffy ring: each flake fades in, turns and drifts a little, then fades out; the soft dots come and go */
+.avatar-fluff-flake { transform-box: fill-box; transform-origin: center; opacity: 0; animation: avatar-fluff-flake var(--d, 7s) ease-in-out var(--delay, 0s) infinite; }
+.avatar-fluff-dot { opacity: 0; animation: avatar-fluff-dot var(--d, 8s) ease-in-out var(--delay, 0s) infinite; }
+@keyframes avatar-fluff-flake {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.6); }
+  18% { opacity: 0.95; }
+  72% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(var(--dx, 5px), var(--dy, 12px)) rotate(var(--turn, 50deg)) scale(1); }
+}
+@keyframes avatar-fluff-dot {
+  0% { opacity: 0; transform: translate(0, 0); }
+  45% { opacity: 0.5; }
+  100% { opacity: 0; transform: translate(var(--dx, 4px), var(--dy, 5px)); }
+}
+/* The wind carries every flake and dot along (--carry, set by script) and brings them out while it blows (--gust); they do not come back */
+.avatar-fluff-blow {
+  transform: translate(calc(var(--carry, 0) * 1px), calc(var(--carry-y, 0) * 1px));
+  opacity: calc(var(--snow-calm, 0.2) + var(--gust, 0) * (1 - var(--snow-calm, 0.2)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-fluff-blow { transform: none; opacity: 1; }
+  .avatar-fluff-flake, .avatar-fluff-dot { animation: none; }
+  .avatar-fluff-flake { opacity: 0.7; }
+  .avatar-fluff-dot { opacity: 0.3; }
+}
+
+/* While the wind blows the eyes on the fluffy top screw shut, and open again when it drops (--gust is set by script on the picture's svg) */
+.avatar-fluff-squint { transform-box: fill-box; transform-origin: center; transform: scaleY(calc(1 - var(--gust, 0) * 0.9)); }

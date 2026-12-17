@@ -2,7 +2,9 @@
 
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { motion } from 'framer-motion';
-import OrbGyro from './OrbGyro';
+import AvatarOrbit from './AvatarOrbit';
+import AvatarSnow from './AvatarSnow';
+import AvatarFluff from './AvatarFluff';
 
 const STATUS_TEXT = 'Focusing On Myself';
 
@@ -10,8 +12,8 @@ interface ProfileImageProps {
   src: string;
   alt: string;
   className?: string;
-  enableOrbGyro?: boolean;
-orbScale?: number;
+  /** What goes round the picture: a satellite on an orbit, a snow hood with flakes, or a plain fluffy ring */
+  decoration?: 'orbit' | 'snow' | 'fluff';
 }
 
 // Global cache for media preloading
@@ -21,8 +23,7 @@ export default function ProfileImage({
   src,
   alt,
   className,
-  enableOrbGyro = false,
-orbScale = 200,
+  decoration,
 }: ProfileImageProps) {
   const [mediaLoaded, setMediaLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -32,6 +33,9 @@ orbScale = 200,
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const [dot, setDot] = useState({ size: 40, offset: 20, emojiSize: 10 });
+  // The badge is hidden until its real size and place are known. The page is first painted from HTML made before the script
+  // runs, which can only guess the size (40 and 20), so showing it then would put it in the wrong spot until the script loads.
+  const [dotReady, setDotReady] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [expandLeft, setExpandLeft] = useState(false);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -71,9 +75,14 @@ orbScale = 200,
       setDot({ size, offset, emojiSize });
     };
     update();
+    // Show it on the next frame, once the right size is on screen, so it appears in place instead of moving there
+    const show = requestAnimationFrame(() => setDotReady(true));
     const ro = new ResizeObserver(update);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      cancelAnimationFrame(show);
+      ro.disconnect();
+    };
   }, []);
 
   // Measure the tail text's real pixel width so the expand animation can
@@ -284,41 +293,13 @@ orbScale = 200,
   return (
     <div
       ref={wrapperRef}
-      className={`${className} flex-shrink-0 touch-none select-none relative`}
+      className={`${className} flex-shrink-0 touch-none select-none relative ${decoration === 'orbit' ? 'avatar-host' : ''}`}
     >
-      {/* OrbGyro ring animation overlay — renders on top of the avatar
-          (between the avatar media and the presence dot pill at z-10),
-          so the rings are visible crossing over the image. The canvas
-          is sized larger than the wrapper so the rings extend past the
-          avatar border. Receives pointer events so drag-to-rotate works. */}
-      {enableOrbGyro && (
-        <div
-          aria-hidden
-          className="absolute"
-          style={{
-            top: '50%',
-            left: '50%',
-            width: `${orbScale}%`,
-            height: `${orbScale}%`,
-            transform: 'translate(-50%, -50%)',
-            zIndex: 5,
-          }}
-        >
-          <OrbGyro
-            dotColor="#ffffff"
-            accentColor="#ffffff"
-            speed={30}
-            density={150}
-            dotSize={120}
-            spinTurns={1}
-            ball={{ spread: 180, tilt: 0, turn: 0 }}
-            pointer={{ drag: 100, damping: 20 }}
-          />
-        </div>
-      )}
+      {/* The ring's far half sits behind the picture; the near half is drawn over it below */}
+      {decoration === 'orbit' && <AvatarOrbit side="back" />}
 
       {/* Container that maintains size to prevent layout shift */}
-      <div className="w-full h-full relative overflow-hidden rounded-full">
+      <div className="w-full h-full relative z-[1] overflow-hidden rounded-full">
         {/* Skeleton Loading Effect - Positioned absolutely to avoid layout shift */}
         {!mediaLoaded && !hasError && (
           <div className="absolute inset-0 bg-gradient-to-r from-white/10 via-white/20 to-white/10 animate-pulse">
@@ -389,14 +370,19 @@ orbScale = 200,
         )}
       </div>
 
+      {decoration === 'orbit' && <AvatarOrbit side="front" />}
+      {decoration === 'snow' && <AvatarSnow />}
+      {decoration === 'fluff' && <AvatarFluff />}
+
       {/* GitHub-style online presence dot — expands into a pill on hover.
           Anchors from the right normally, but flips to anchor from the
           left (growing leftward) on small screens where there isn't
           enough room to the right of the avatar. */}
       <div
         ref={dotRef}
-        className="absolute z-10 pointer-events-auto"
+        className="absolute z-10 pointer-events-auto transition-opacity duration-200"
         style={{
+          opacity: dotReady ? 1 : 0,
           bottom: dot.offset,
           ...(expandLeft
             ? { right: dot.offset }
@@ -404,7 +390,7 @@ orbScale = 200,
         }}
       >
         <div
-          className="inline-flex items-center rounded-full bg-neutral-800 overflow-hidden transition-all duration-300 ease-out cursor-default"
+          className={`inline-flex items-center rounded-full bg-neutral-800 overflow-hidden ease-out cursor-default ${dotReady ? 'transition-all duration-300' : ''}`}
           style={{
             height: dot.size,
             width: isHovered ? dot.size + 10 + textWidth : dot.size,
