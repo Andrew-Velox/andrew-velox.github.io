@@ -14,7 +14,7 @@ const STILL = 0.001;
 const rgb = (r: number, g: number, b: number) => (b << 16) | (g << 8) | r;
 const LIGHT = rgb(255, 255, 255);
 const SHADE_DARK = rgb(0, 5, 14);
-const SHADE_DAY = rgb(20, 40, 70);
+const SHADE_DAY = rgb(14, 46, 98);
 
 export class Water {
   /** Size of one simulation cell in CSS pixels. */
