@@ -33,9 +33,12 @@ const DEFAULT_COLORS: Record<ColorName, string> = {
 };
 
 // Dragging the globe
-const TILT = Math.atan2(0.75, 0.66); // how far the north pole leans away at rest
+const TILT = Math.atan2(0.75, 0.66); // how far the north pole leans away while only the top of the globe shows
+const OPEN_TILT = 0; // and once all of it shows: standing upright
 const MAX_TILT = 1.45;
 const GLIDE_MS = 420; // how quickly a flick runs out
+const UPRIGHT_AFTER_MS = 4500; // left alone this long after a drag, the axis goes back to its resting lean
+const UPRIGHT_MS = 450; // how quickly it gets there
 
 const PALETTE: ColorName[] = ['deep', 'ocean', 'light'];
 const LAND = landPolygons as unknown as LandPolygon[];
@@ -194,9 +197,12 @@ export default function DitherGlobe() {
     let spin = 0; // turn added by dragging, in radians
     let tilt = TILT;
     let glide = 0; // radians per millisecond left over from a flick
+    let released = 0; // when the globe was last let go
     let shape = { width: 0, height: 0, radius: 0, centerY: 0 }; // the sphere in canvas pixels
     let held: { id: number; x: number; y: number; time: number; radius: number } | null = null;
     let redraw = 0;
+    // The lean it rests at, standing up as the globe opens
+    const restTilt = () => TILT + (OPEN_TILT - TILT) * Math.min(1, open);
 
     const build = (width: number, height: number, radius: number, centerY: number) => {
       const total = width * height;
@@ -291,8 +297,14 @@ export default function DitherGlobe() {
         spin += glide * passed;
         glide *= Math.exp(-passed / GLIDE_MS);
       }
+      const rest = restTilt();
+      const righting = !held && tilt !== rest && time - released > UPRIGHT_AFTER_MS;
+      if (righting) {
+        tilt = Math.abs(rest - tilt) < 0.003 ? rest : tilt + (rest - tilt) * (1 - Math.exp(-passed / UPRIGHT_MS));
+        build(shape.width, shape.height, shape.radius, shape.centerY);
+      }
       const step = Math.floor((SPIN_START + elapsed * SPIN + spin) / TWO_PI * MAP_W * STEPS_PER_MAP_PIXEL);
-      if (step !== lastStep) {
+      if (step !== lastStep || righting) {
         lastStep = step;
         draw();
       }
@@ -379,6 +391,7 @@ export default function DitherGlobe() {
       // Held still before letting go, or less motion wanted: no glide
       if (e.timeStamp - held.time > 80 || reducedMotion.matches) glide = 0;
       held = null;
+      released = e.timeStamp;
       grab.style.cursor = '';
     };
 
@@ -401,9 +414,10 @@ export default function DitherGlobe() {
     const atEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
 
     const apply = (next: number) => {
+      const dragged = tilt - restTilt();
       open = next;
-      // Folding back: ease the lean home with it
-      if (!opened) tilt = TILT + (tilt - TILT) * Math.min(1, next);
+      // Folding back lets go of whatever a drag added
+      tilt = restTilt() + (opened ? dragged : dragged * Math.min(1, next));
       // The height change is picked up by the ResizeObserver, which redraws
       container.style.height = open ? `${view(container.clientWidth, open).height}px` : '';
     };
