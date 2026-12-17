@@ -9,9 +9,18 @@ const HEIGHT = WIDTH * 116 / 80;
 const REAR_X = WIDTH * 0.76;
 const REAR_Y = HEIGHT - WIDTH * (1024 / 1536) * 0.2;
 const CHASE_DELAY_MS = 500;
+// How many times longer a dash takes. 1 is the normal speed; raised for now to look at the run closely.
+const DASH_SLOWDOWN = 1;
 const SLEEP_DELAY = 2000;
 const SPARK_DURATION_MS = 200;
 const TRAIL_FADE_MS = 600;
+// The sleeping sprite (156×104) has 15px of empty space under the cat; it is shifted down by that much so the cat lies on the edge
+// plus a little more, so it presses into the button's rounded top edge instead of hovering over it
+const SLEEP_FEET = WIDTH * 15 / 156 + 2;
+// The button the cat sleeps on until the visitor moves
+const HOME_SELECTOR = '#overview a[href="/contact"]';
+// How long, after loading, the cat keeps checking where the button has settled (the page lays out and eases in)
+const HOME_SETTLE_MS = 3000;
 
 export default function CursorFollower() {
     const sprite = useRef(null);
@@ -33,6 +42,45 @@ export default function CursorFollower() {
         const tail = bolt.querySelector('mask rect');
         const gradient = bolt.querySelector('linearGradient');
         let fade, sweep, spark;
+        // Until the visitor moves, the cat is asleep on the top edge of the Contact button, and stays with the button as the page scrolls
+        let home = enabled.matches;
+        let homeSettled = false;
+        let homeFrame = 0;
+
+        function settleHome() {
+            if (!home) return;
+            const button = document.querySelector(HOME_SELECTOR);
+            const box = button?.getBoundingClientRect();
+            if (!box || !box.width) {
+                // Not on the page (yet): keep looking while it settles, and give up after that
+                if (homeSettled) { leaveHome(); hide(); }
+                return;
+            }
+            pet.hidden = box.bottom < 0 || box.top > innerHeight;
+            x = targetX = box.left + box.width / 2 - WIDTH / 2;
+            y = targetY = box.top - HEIGHT + SLEEP_FEET;
+            facing = 1;
+            place();
+            showPose('sleep');
+        }
+
+        function watchHome() {
+            const until = performance.now() + HOME_SETTLE_MS;
+            const look = () => {
+                settleHome();
+                if (home && performance.now() < until) homeFrame = requestAnimationFrame(look);
+                else homeSettled = true;
+            };
+            look();
+        }
+
+        function leaveHome() {
+            if (!home) return;
+            home = false;
+            cancelAnimationFrame(homeFrame);
+            window.removeEventListener('scroll', settleHome);
+            window.removeEventListener('resize', settleHome);
+        }
 
         function clearDash() {
             leg = null;
@@ -46,7 +94,7 @@ export default function CursorFollower() {
             const dx = targetX - x, dy = targetY - y;
             const length = Math.hypot(dx, dy);
             const tailLength = Math.min(180, Math.max(24, length * .7));
-            leg = { x, y, dx, dy, length, tailLength, start: now, duration: Math.max(100, Math.min(450, length / 1.25)) };
+            leg = { x, y, dx, dy, length, tailLength, start: now, duration: Math.max(100, Math.min(450, length / 1.25)) * DASH_SLOWDOWN };
             sweep?.cancel();
             gradient.setAttribute('x2', tailLength);
             tail.parentNode.setAttribute('width', length + tailLength + 12);
@@ -123,6 +171,7 @@ export default function CursorFollower() {
         }
 
         function hide() {
+            leaveHome();
             clearDash();
             cancelAnimationFrame(frame);
             clearTimeout(chaseTimer);
@@ -180,6 +229,7 @@ export default function CursorFollower() {
         }
 
         function follow(pointX, pointY, toX, toY, isTouch = false) {
+            leaveHome();
             if (!enabled.matches) return hide();
             if (!pet.hidden) {
                 const bounds = pet.getBoundingClientRect();
@@ -218,7 +268,15 @@ export default function CursorFollower() {
         document.addEventListener('visibilitychange', onVisibilityChange);
         window.addEventListener('blur', park);
         enabled.addEventListener('change', hide);
+        if (home) {
+            window.addEventListener('scroll', settleHome, { passive: true });
+            window.addEventListener('resize', settleHome);
+            watchHome();
+        }
         return () => {
+            cancelAnimationFrame(homeFrame);
+            window.removeEventListener('scroll', settleHome);
+            window.removeEventListener('resize', settleHome);
             hide();
             document.removeEventListener('pointermove', move);
             document.removeEventListener('touchstart', touch);
