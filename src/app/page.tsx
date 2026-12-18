@@ -28,6 +28,8 @@ import { FooterLink } from '../components/FooterLink';
 import { socialLinks } from '../components/socialLinks';
 import OpenSourceList from '../components/OpenSourceList';
 import SectionHeading from '../components/SectionHeading';
+import InlineIcon from '../components/ui/InlineIcon';
+import { BsChatDotsFill, BsCpuFill, BsGit, BsPuzzleFill, BsTrophyFill } from 'react-icons/bs';
 
 const GITHUB_USER = 'Andrew-Velox';
 
@@ -115,7 +117,25 @@ export default function NewHome() {
       {SHOW_CONTENTS_NAV && <PageContentsNav />}
       <ProfileCard
         className="xl:col-start-2 xl:row-start-1"
-        bio="I’m Mohabbat. I’m currently pursuing my BSc in Computer Science and Engineering at Green University of Bangladesh."
+        bio={
+          <>
+            <p>I’m Mohabbat, a Computer Science and Engineering student at Green University of Bangladesh.</p>
+            <p>
+              I build terminal tools and systems software in Rust{' '}
+              <InlineIcon icon={SiRust} color="#dea584" tilt={-8} /> and Zig{' '}
+              <InlineIcon icon={SiZig} color="#f7a41d" tilt={6} motion="jump" />, AI backends with RAG and LLMs{' '}
+              <InlineIcon icon={BsCpuFill} color="#a78bfa" tilt={-6} motion="spin" />, real-time web apps{' '}
+              <InlineIcon icon={BsChatDotsFill} color="#34d399" tilt={8} motion="bounce" /> and browser extensions{' '}
+              <InlineIcon icon={BsPuzzleFill} color="#60a5fa" tilt={-5} motion="tilt" />.
+            </p>
+            <p>
+              In between, I solve contest problems{' '}
+              <InlineIcon icon={BsTrophyFill} color="#facc15" tilt={7} motion="jump" /> and contribute to open
+              source <InlineIcon icon={BsGit} color="#f97316" tilt={-7} motion="shake" />. I care about the small
+              details that make software feel good to use.
+            </p>
+          </>
+        }
       >
         <div id="overview" className="scroll-mt-24 flex flex-wrap justify-center gap-3 sm:justify-start">
           {/* Served from public/ */}

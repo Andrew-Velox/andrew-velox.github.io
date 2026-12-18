@@ -15,7 +15,7 @@ export default function ProfileCard({
   children,
   className,
 }: {
-  bio?: string;
+  bio?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
 }) {
@@ -102,7 +102,9 @@ export default function ProfileCard({
           </div>
           <p className="mt-1 text-sm sm:text-base text-white/60">Software Engineer.</p>
           {bio && (
-            <p className="mt-4 max-w-2xl font-sans text-sm sm:text-base leading-relaxed text-white/75">{bio}</p>
+            <div className="mt-4 max-w-2xl space-y-3 font-sans text-sm leading-relaxed text-white/75 sm:text-base">
+              {typeof bio === 'string' ? <p>{bio}</p> : bio}
+            </div>
           )}
         </div>
 

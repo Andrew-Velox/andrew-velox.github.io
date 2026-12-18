@@ -558,3 +558,60 @@ html.light .loader-star { background: #4a6f96; }
   }
 }
 
+/* ---- Icons inside a sentence (InlineIcon) ------------------------------ */
+.inline-icon {
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  margin: 0 0.1em;
+  vertical-align: -0.25em;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.inline-icon-wiggle:hover {
+  animation: inline-icon-wiggle 500ms ease-in-out;
+}
+.inline-icon-bounce:hover {
+  animation: inline-icon-bounce 600ms ease-out;
+}
+.inline-icon-shake:hover {
+  animation: inline-icon-shake 400ms ease-in-out;
+}
+.inline-icon-jump:hover {
+  transform: rotate(calc(var(--tilt, 0deg) * -1)) translateY(-5px) scale(1.15);
+}
+.inline-icon-spin:hover {
+  transform: rotate(calc(var(--tilt, 0deg) + 360deg));
+  transition-duration: 600ms;
+}
+.inline-icon-tilt:hover {
+  transform: rotate(calc(var(--tilt, 0deg) * -2.5));
+}
+
+@keyframes inline-icon-wiggle {
+  0%, 100% { transform: rotate(var(--tilt, 0deg)); }
+  20% { transform: rotate(calc(var(--tilt, 0deg) - 14deg)); }
+  40% { transform: rotate(calc(var(--tilt, 0deg) + 12deg)); }
+  60% { transform: rotate(calc(var(--tilt, 0deg) - 8deg)); }
+  80% { transform: rotate(calc(var(--tilt, 0deg) + 4deg)); }
+}
+@keyframes inline-icon-bounce {
+  0%, 100% { transform: rotate(var(--tilt, 0deg)) translateY(0); }
+  30% { transform: rotate(var(--tilt, 0deg)) translateY(-6px); }
+  55% { transform: rotate(var(--tilt, 0deg)) translateY(0); }
+  75% { transform: rotate(var(--tilt, 0deg)) translateY(-2px); }
+}
+@keyframes inline-icon-shake {
+  0%, 100% { transform: rotate(var(--tilt, 0deg)) translateX(0); }
+  25% { transform: rotate(var(--tilt, 0deg)) translateX(-3px); }
+  75% { transform: rotate(var(--tilt, 0deg)) translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inline-icon,
+  .inline-icon:hover {
+    animation: none;
+    transition: none;
+  }
+}
