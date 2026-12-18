@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, Briefcase, FolderOpen, GitMerge, House, Moon, Sparkles, Sun, Trophy } from 'lucide-react';
 import MusicPanel, { WaveIcon, type Track } from './MusicPlayer';
 import { LIGHT_MODE_ENABLED, toggleTheme } from '../lib/toggleTheme';
+import { clearHash } from '../lib/clearHash';
 
 export type DockLink = { id: string; label: string };
 
@@ -128,6 +129,7 @@ export default function MobileDock({
               if (onHome) {
                 e.preventDefault();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
+                clearHash();
               }
             }}
             className={btn}

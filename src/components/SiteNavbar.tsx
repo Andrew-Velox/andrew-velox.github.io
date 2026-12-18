@@ -10,6 +10,7 @@ import MobileDock from './MobileDock';
 import { LIGHT_MODE_ENABLED } from '../lib/toggleTheme';
 import MusicPanel, { WaveIcon, type Track } from './MusicPlayer';
 import SketchAvatar from './SketchAvatar';
+import { clearHash } from '../lib/clearHash';
 
 // Order matches the sections on the home page; ids are set on those <section>s.
 const LINKS = [
@@ -127,24 +128,36 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
     const els = LINKS.map((l) => document.getElementById(l.id)).filter(Boolean) as HTMLElement[];
     const LINE = 110; // px from the top: scroll-mt (64px) plus some slack
     let frame = 0;
-    const update = () => {
+    let lastY = window.scrollY;
+    const update = (scrolled = false) => {
       frame = 0;
-      if (window.scrollY < 200) return setActive(null); // back at the profile header
+      const y = window.scrollY;
+      const goingUp = y < lastY;
+      lastY = y;
+      if (y < 200) {
+        // Scrolled back up to the profile header: the address forgets the last section too. Only when scrolling up,
+        // so a section link (which sets the #section, then scrolls down from here) keeps it.
+        if (scrolled && goingUp) clearHash();
+        return setActive(null);
+      }
       const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
       let current: string | null = null;
       for (const el of els) if (el.getBoundingClientRect().top <= LINE) current = el.id;
       setActive(atBottom ? els[els.length - 1]?.id ?? current : current);
     };
     const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (!frame) frame = requestAnimationFrame(() => update(true));
+    };
+    const onResize = () => {
+      if (!frame) frame = requestAnimationFrame(() => update());
     };
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('resize', onResize);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
     };
   }, [onHome]);
 
@@ -245,6 +258,7 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                   if (onHome) {
                     e.preventDefault();
                     window.scrollTo({ top: 0, behavior: 'smooth' });
+                    clearHash();
                   }
                 }}
                 aria-label="Home"
