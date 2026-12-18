@@ -1,0 +1,220 @@
+'use client';
+
+// The hand-drawn avatar. Its lines draw themselves on, one after another, the eyes open once it is done, and then
+// they follow the pointer and blink now and then. The drawing comes from scripts/avatar (see src/data/avatarSketch.ts).
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { AVATAR_SKETCH, type SketchEye } from '../data/avatarSketch';
+
+const { viewBox, strokeWidth, drawn, strokes, eyes, nose } = AVATAR_SKETCH;
+const [VX, VY, VW] = viewBox.split(' ').map(Number);
+
+const LOOK_X = 16; // how far the eyes can move, in drawing units
+const LOOK_Y = 12;
+const NOSE_FOLLOWS = 0.35; // the nose moves a little with them, so the head seems to turn
+const BLINK_MS = 160;
+
+function Pill({ eye }: { eye: SketchEye }) {
+  const half = eye.length / 2;
+  return (
+    <g transform={`rotate(${eye.angle})`}>
+      <path d={`M${-half} 0L${half} 0`} strokeWidth={eye.width} />
+    </g>
+  );
+}
+
+export default function SketchAvatar({
+  className,
+  weight = 1,
+  label = 'Drawing of Mohabbat',
+  drawOnView = false,
+}: {
+  className?: string;
+  /** thicker lines for small sizes; the CSS variable --sketch-weight, if set, wins (so it can change with the screen) */
+  weight?: number;
+  label?: string;
+  /** hold the drawing until it scrolls into view, for places below the fold */
+  drawOnView?: boolean;
+}) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const lookRef = useRef<SVGGElement>(null);
+  const noseRef = useRef<SVGGElement>(null);
+  const lidRefs = useRef<(SVGGElement | null)[]>([]);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    const look = lookRef.current;
+    const noseEl = noseRef.current;
+    if (!svg || !look || !noseEl) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const eyesX = (eyes[0].x + eyes[1].x) / 2;
+    const eyesY = (eyes[0].y + eyes[1].y) / 2;
+    let pointer: { x: number; y: number } | null = null;
+    let x = 0;
+    let y = 0;
+    let frame = 0;
+    let last = 0;
+    let blinkAt = Infinity; // set once the drawing starts
+    let started = false;
+    let inView = false;
+    let blinks = 0; // a second blink queued right after this one
+
+    const onMove = (e: PointerEvent) => {
+      pointer = { x: e.clientX, y: e.clientY };
+    };
+    const onLeave = () => {
+      pointer = null;
+    };
+
+    const tick = (now: number) => {
+      const passed = last ? Math.min(64, now - last) : 16;
+      last = now;
+
+      // Waiting to be seen: start once most of it is on screen. Checked here rather than with an observer threshold,
+      // which can miss the moment when the page jumps straight to it.
+      if (!started) {
+        const box = svg.getBoundingClientRect();
+        const shown = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+        if (shown >= box.height * 0.5) begin();
+      }
+
+      // Where to look: towards the pointer, further the further away it is
+      let tx = 0;
+      let ty = 0;
+      if (pointer) {
+        const box = svg.getBoundingClientRect();
+        const scale = box.width / VW;
+        const cx = box.left + (eyesX - VX) * scale;
+        const cy = box.top + (eyesY - VY) * scale;
+        const dx = pointer.x - cx;
+        const dy = pointer.y - cy;
+        const distance = Math.hypot(dx, dy) || 1;
+        const reach = Math.min(1, distance / Math.max(160, box.width * 0.9));
+        tx = (dx / distance) * LOOK_X * reach;
+        ty = (dy / distance) * LOOK_Y * reach;
+      }
+      const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-passed / 90);
+      x += (tx - x) * ease;
+      y += (ty - y) * ease;
+      look.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+      noseEl.setAttribute('transform', `translate(${(x * NOSE_FOLLOWS).toFixed(2)} ${(y * NOSE_FOLLOWS).toFixed(2)})`);
+
+      // Blinking: down and up again, squashing each eye towards its middle
+      let open = 1;
+      if (!reducedMotion.matches && now >= blinkAt) {
+        const t = (now - blinkAt) / BLINK_MS;
+        if (t >= 1) {
+          if (blinks > 0) {
+            blinks--;
+            blinkAt = now + 90;
+          } else {
+            blinkAt = now + 2400 + Math.random() * 3800;
+            blinks = Math.random() < 0.25 ? 1 : 0;
+          }
+        } else {
+          open = Math.max(0.08, Math.abs(1 - 2 * t));
+        }
+      }
+      for (const lid of lidRefs.current) lid?.setAttribute('transform', `scale(1 ${open.toFixed(3)})`);
+
+      frame = requestAnimationFrame(tick);
+    };
+
+    // A tap on the face blinks right away
+    const onTap = () => {
+      if (started) blinkAt = performance.now();
+    };
+
+    const begin = () => {
+      started = true;
+      svg.classList.remove('sketch-waiting');
+      blinkAt = performance.now() + drawn * 1000 + 1600;
+    };
+    if (!drawOnView) begin();
+
+    // Only busy while it can be seen
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+        cancelAnimationFrame(frame);
+        last = 0;
+        if (inView && !document.hidden) frame = requestAnimationFrame(tick);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(svg);
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerdown', onMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onLeave);
+    svg.addEventListener('pointerdown', onTap);
+
+    const onVisibility = () => {
+      cancelAnimationFrame(frame);
+      last = 0;
+      if (inView && !document.hidden) frame = requestAnimationFrame(tick);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onMove);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
+      svg.removeEventListener('pointerdown', onTap);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [drawOnView]);
+
+  return (
+    <svg
+      ref={svgRef}
+      viewBox={viewBox}
+      className={`sketch-avatar ${drawOnView ? 'sketch-waiting' : ''} ${className ?? ''}`}
+      fill="none"
+      stroke="currentColor"
+      style={
+        {
+          '--sketch-eyes-at': `${drawn}s`,
+          strokeWidth: `calc(var(--sketch-weight, ${weight}) * ${strokeWidth}px)`,
+        } as CSSProperties
+      }
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role="img"
+      aria-label={label}
+    >
+      {strokes.map((stroke, index) => (
+        <path
+          key={index}
+          className="sketch-line"
+          d={stroke.d}
+          pathLength={1}
+          style={{ animationDelay: `${stroke.delay}s`, animationDuration: `${stroke.duration}s` }}
+        />
+      ))}
+
+      <g className="sketch-face">
+        <g ref={lookRef}>
+          {eyes.map((eye, index) => (
+            <g key={index} transform={`translate(${eye.x} ${eye.y})`}>
+              <g
+                ref={(el) => {
+                  lidRefs.current[index] = el;
+                }}
+              >
+                <Pill eye={eye} />
+              </g>
+            </g>
+          ))}
+        </g>
+        <g ref={noseRef}>
+          <g transform={`translate(${nose.x} ${nose.y})`}>
+            <Pill eye={nose} />
+          </g>
+        </g>
+      </g>
+    </svg>
+  );
+}

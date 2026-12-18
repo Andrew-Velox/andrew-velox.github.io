@@ -7,6 +7,7 @@ import { socialLinks } from './socialLinks';
 import SakuraTree from './SakuraTree';
 import DitherGlobe from './DitherGlobe';
 import VisitorCounter from './VisitorCounter';
+import SketchAvatar from './SketchAvatar';
 
 export default function DynamicFooter() {
   // The contact page is the "let's talk" page already, so it goes without the globe footer
@@ -22,7 +23,15 @@ export default function DynamicFooter() {
             </p>
 
             <h2 className="mt-5 whitespace-nowrap text-[clamp(3.25rem,11vw,7.5rem)] font-semibold leading-[0.9] tracking-[-0.075em]">
-              Let&apos;s <span className="font-serif font-normal italic">talk</span>
+              {/* The avatar stands just after the words, sized with them, as if it were the one saying them */}
+              <span className="relative inline-block">
+                Let&apos;s <span className="font-serif font-normal italic">talk</span>
+                <SketchAvatar
+                  drawOnView
+                  label="Drawing of Mohabbat, saying let's talk"
+                  className="absolute bottom-[-0.04em] left-full ml-[0.14em] h-[1.45em] w-auto text-white/85 [--sketch-weight:2.6] sm:[--sketch-weight:1.7]"
+                />
+              </span>
             </h2>
 
             <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed opacity-60 sm:mt-8 sm:text-base">
