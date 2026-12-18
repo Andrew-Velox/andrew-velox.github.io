@@ -26,6 +26,7 @@ import SkillRing from '../components/SkillRing';
 import ExperienceTree, { type Company } from '../components/ExperienceTree';
 import { FooterLink } from '../components/FooterLink';
 import { socialLinks } from '../components/socialLinks';
+import OpenSourceList from '../components/OpenSourceList';
 
 const GITHUB_USER = 'Andrew-Velox';
 
@@ -122,27 +123,6 @@ const skillGroups: {
   },
 ];
 
-const contributions = [
-  {
-    repo: 'ziex-dev/ziex',
-    url: 'https://github.com/ziex-dev/ziex',
-    description:
-      'Full-stack web framework for Zig. HTML syntax directly within Zig code, just like JSX but for Zig!',
-    language: 'Zig',
-    languageColor: '#ec915c',
-    role: 'Core contributor',
-  },
-  {
-    repo: 'o2sh/onefetch',
-    url: 'https://github.com/o2sh/onefetch/pull/1979',
-    description:
-      'Command-line Git information tool written in Rust. Fixed manifest detection so a repo with several manifests (like Cargo.toml and package.json) no longer shows info that depends on filesystem order, with fixture-based tests.',
-    language: 'Rust',
-    languageColor: '#dea584',
-    role: 'Contributor · 1 merged PR',
-  },
-];
-
 export default function NewHome() {
   return (
     <main className={`self-start w-full max-w-6xl max-xl:max-w-none mx-auto px-0 ${SHOW_CONTENTS_NAV ? 'xl:grid xl:grid-cols-[150px_minmax(0,1fr)] xl:items-start xl:gap-7' : ''} xl:px-3 pt-5 sm:pt-15 pb-0 relative z-20 transition-[padding] duration-500 ease-out`}>
@@ -179,30 +159,7 @@ export default function NewHome() {
 
         <section id="open-source" className="mt-8 scroll-mt-16">
           <SectionHeading icon={GitMerge}>Open Source Contributions</SectionHeading>
-          <div className="mt-4 divide-y divide-dotted divide-white/20">
-            {contributions.map((c) => (
-              <a
-                key={c.repo}
-                href={c.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group block py-5 first:pt-2 last:pb-0"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <h3 className="min-w-0 text-base sm:text-lg text-white group-hover:underline underline-offset-4">
-                    {c.repo}
-                    <span aria-hidden className="ml-2 text-white/40 transition-transform inline-block group-hover:translate-x-0.5 group-hover:-translate-y-0.5">↗</span>
-                  </h3>
-                  <span className="shrink-0 font-mono text-xs sm:text-sm text-white/50">{c.role}</span>
-                </div>
-                <p className="mt-2 text-sm leading-relaxed text-white/60">{c.description}</p>
-                <span className="mt-3 inline-flex items-center gap-2 font-mono text-xs text-white/60">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.languageColor }} />
-                  {c.language}
-                </span>
-              </a>
-            ))}
-          </div>
+          <OpenSourceList user={GITHUB_USER} />
         </section>
 
         <section id="projects" className="mt-8 scroll-mt-16">

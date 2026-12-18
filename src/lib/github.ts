@@ -3,6 +3,7 @@
 // If a request fails during the build, the last-known numbers below are used.
 
 import type { PinnedRepo } from '../data/repos';
+import type { Contribution } from '../data/contributions';
 
 export interface ContributionDay {
   date: string; // YYYY-MM-DD
@@ -284,6 +285,36 @@ export async function getRepoStats(pinned: PinnedRepo[]): Promise<PinnedRepo[]> 
       languageColor: LANGUAGE_COLORS[language] ?? (language === r.language ? r.languageColor : '#8b8b8b'),
       stars: l.stargazers_count,
       forks: l.forks_count,
+    };
+  });
+}
+
+// Refresh the open source contributions with the project's stars and language and my merged-PR
+// count there. Same rule as above: whatever fails keeps its hardcoded value.
+export async function getContributionStats(user: string, list: Contribution[]): Promise<Contribution[]> {
+  const [repos, merged] = await Promise.all([
+    Promise.allSettled(
+      list.map((c) => getJson<{ stargazers_count: number; language: string | null }>(`https://api.github.com/repos/${c.repo}`))
+    ),
+    Promise.allSettled(
+      list.map((c) =>
+        getJson<{ total_count: number }>(
+          `https://api.github.com/search/issues?q=${encodeURIComponent(`is:pr is:merged author:${user} repo:${c.repo}`)}&per_page=1`
+        )
+      )
+    ),
+  ]);
+  return list.map((c, i) => {
+    const repo = repos[i];
+    const prs = merged[i];
+    const language = repo.status === 'fulfilled' ? (repo.value.language ?? c.language) : c.language;
+    return {
+      ...c,
+      language,
+      languageColor: language === c.language ? c.languageColor : (LANGUAGE_COLORS[language] ?? '#8b8b8b'),
+      stars: repo.status === 'fulfilled' ? repo.value.stargazers_count : c.stars,
+      // A zero from search usually means it has not indexed the PR yet, so keep the known count
+      mergedPrs: prs.status === 'fulfilled' && prs.value.total_count > 0 ? prs.value.total_count : c.mergedPrs,
     };
   });
 }
