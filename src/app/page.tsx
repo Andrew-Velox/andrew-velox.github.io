@@ -132,6 +132,15 @@ const contributions = [
     languageColor: '#ec915c',
     role: 'Core contributor',
   },
+  {
+    repo: 'o2sh/onefetch',
+    url: 'https://github.com/o2sh/onefetch/pull/1979',
+    description:
+      'Command-line Git information tool written in Rust. Fixed manifest detection so a repo with several manifests (like Cargo.toml and package.json) no longer shows info that depends on filesystem order, with fixture-based tests.',
+    language: 'Rust',
+    languageColor: '#dea584',
+    role: 'Contributor · 1 merged PR',
+  },
 ];
 
 export default function NewHome() {
