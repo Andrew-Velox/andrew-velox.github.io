@@ -53,7 +53,7 @@ export default async function GithubActivity({ user }: { user: string }) {
         <div className={`min-w-0 self-start ${activity.length === 0 ? 'col-span-2' : ''}`}>
           <PanelHeading icon={Star}>Overview</PanelHeading>
           {/* One panel, the figures split by hairlines; the merged share of the pull requests is drawn as a bar */}
-          <dl className="mt-4 divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/10 bg-black/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:mt-5">
+          <dl className="mt-4 divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/10 sm:mt-5">
             {stats.map(({ label, icon: Icon, value, note, share }) => (
               <div key={label} className="px-2.5 py-2.5 sm:px-4 sm:py-4">
                 <dt className="flex min-w-0 items-center gap-1.5 text-[10px] leading-4 text-white/45 sm:text-xs">
@@ -67,7 +67,7 @@ export default async function GithubActivity({ user }: { user: string }) {
                 {share !== undefined && (
                   <dd className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06] sm:mt-3" aria-hidden>
                     <span
-                      className="block h-full rounded-full bg-violet-300/70 shadow-[0_0_8px_rgba(196,181,253,0.45)]"
+                      className="block h-full rounded-full bg-gradient-to-r from-[#274a9c] to-[#4f82ec]"
                       style={{ width: `${Math.round(share * 100)}%` }}
                     />
                   </dd>

@@ -40,7 +40,7 @@ export default async function SelectedRepos({ user }: { user: string }) {
                 href={r.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex h-full flex-col rounded-xl border border-white/[0.08] bg-black/25 p-5 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white/15 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
+                className="group flex h-full flex-col rounded-xl border border-white/[0.08] p-5 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white/15 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
               >
                 <div className="flex items-center justify-between gap-4">
                   <h4 className="min-w-0 truncate text-[15px] font-medium leading-6 text-white">
