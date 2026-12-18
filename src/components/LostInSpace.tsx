@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { House } from 'lucide-react';
 import { BAYER, DEFAULT_COLORS, MAP_H, MAP_W, SatelliteArt, getWorldTexture, satelliteColors } from './DitherGlobe';
+import SketchAvatar from './SketchAvatar';
+import { AVATAR_SKETCH } from '../data/avatarSketch';
 
 const TWO_PI = Math.PI * 2;
 const PIXEL = 2; // CSS pixels per dithered pixel, as in the footer globe
@@ -160,6 +162,7 @@ export default function LostInSpace() {
   const rightRef = useRef<HTMLCanvasElement>(null);
   const globeRef = useRef<HTMLCanvasElement>(null);
   const satelliteRef = useRef<HTMLDivElement>(null);
+  const avatarRef = useRef<HTMLDivElement>(null);
   const [path, setPath] = useState('');
 
   useEffect(() => setPath(decodeURI(window.location.pathname)), []);
@@ -172,7 +175,8 @@ export default function LostInSpace() {
     const right = rightRef.current;
     const globe = globeRef.current;
     const satellite = satelliteRef.current;
-    if (!root || !starsCanvas || !row || !left || !right || !globe || !satellite) return;
+    const avatar = avatarRef.current;
+    if (!root || !starsCanvas || !row || !left || !right || !globe || !satellite || !avatar) return;
     const stars2d = starsCanvas.getContext('2d');
     const globe2d = globe.getContext('2d');
     const texture = getWorldTexture();
@@ -188,6 +192,11 @@ export default function LostInSpace() {
     let digitW = 0;
     let digitH = 0;
     let gap = 0;
+    // Me, adrift: the drawing's size, and the spot it floats around (relative to the row, like everything else)
+    const [, , sketchW, sketchH] = AVATAR_SKETCH.viewBox.split(' ').map(Number);
+    let avW = 0;
+    let avH = 0;
+    const avSpot = { x: 0, y: 0 };
     let family = getComputedStyle(document.body).fontFamily;
 
     // --- Stars ------------------------------------------------------------------------------------------------
@@ -300,7 +309,8 @@ export default function LostInSpace() {
     // --- Bodies -----------------------------------------------------------------------------------------------
     const fours = [makeBody(left, DIGIT_TUNE), makeBody(right, DIGIT_TUNE)];
     const sat = makeBody(satellite, SATELLITE_TUNE);
-    const bodies = [...fours, sat];
+    const me = makeBody(avatar, DIGIT_TUNE);
+    const bodies = [...fours, sat, me];
 
     // Pointer parallax: the scene leans a little towards where the pointer is, nearer things more
     const aim = { x: 0, y: 0 };
@@ -347,7 +357,17 @@ export default function LostInSpace() {
       };
     };
 
-    const homeOf = (body: Body, t: number): Home => (body === sat ? satelliteHome(t) : digitHome(fours.indexOf(body), t));
+    /** Where I float when left alone: a lazy loop and a slow tumble, nearer than the planet so I lean the most */
+    const avatarHome = (t: number): Home => ({
+      x: avSpot.x + Math.sin(t * 0.21) * unit * 0.07 - lean.x * 26,
+      y: avSpot.y + Math.sin(t * 0.27 + 1) * unit * 0.09 - lean.y * 20,
+      angle: 12 + Math.sin(t * 0.17) * 12,
+      scale: 1,
+      opacity: 1,
+    });
+
+    const homeOf = (body: Body, t: number): Home =>
+      body === sat ? satelliteHome(t) : body === me ? avatarHome(t) : digitHome(fours.indexOf(body), t);
 
     const trailSpeed = (body: Body) => {
       const { trail } = body;
@@ -439,8 +459,8 @@ export default function LostInSpace() {
     const advance = (body: Body, t: number, passed: number, now: number) => {
       const home = homeOf(body, t);
       const satellite = body === sat;
-      const w = satellite ? 48 : digitW;
-      const h = satellite ? 36 : digitH;
+      const w = satellite ? 48 : body === me ? avW : digitW;
+      const h = satellite ? 36 : body === me ? avH : digitH;
       let flip = 0;
       let opacity = home.opacity;
 
@@ -494,6 +514,9 @@ export default function LostInSpace() {
         // Behind the planet on the far side of its orbit, in front of everything once picked up
         const sh = home as ReturnType<typeof satelliteHome>;
         body.el.style.zIndex = body.mode !== 'home' ? '30' : sh.front ? '20' : '1';
+      } else if (body === me) {
+        body.el.style.transform = `translate(${x - w / 2}px, ${y - h / 2}px) ${transform}`;
+        body.el.style.zIndex = body.mode === 'home' ? '12' : '25';
       } else {
         body.el.style.transform = `translate(${x}px, ${y}px) ${transform}`;
         body.el.style.zIndex = body.mode === 'home' ? '10' : '25';
@@ -585,6 +608,20 @@ export default function LostInSpace() {
       });
       buildGlobe();
       lastStep = Number.NaN;
+
+      // Me: beside the row where there is room, otherwise above its right end, kept clear of the top edge
+      avW = Math.round(unit * 0.72);
+      avH = Math.round((avW * sketchH) / sketchW);
+      Object.assign(avatar.style, { width: `${avW}px`, height: `${avH}px` });
+      const box = row.getBoundingClientRect();
+      const side = (viewW - box.width) / 2;
+      if (side > avW * 1.5) {
+        avSpot.x = box.width + Math.min(side * 0.45, unit * 0.75);
+        avSpot.y = row.clientHeight * 0.2;
+      } else {
+        avSpot.x = box.width - avW * 0.4;
+        avSpot.y = Math.max(-avH * 0.6, -box.top + avH / 2 + 12);
+      }
     };
 
     // --- The loop ---------------------------------------------------------------------------------------------
@@ -746,12 +783,22 @@ export default function LostInSpace() {
           >
             <SatelliteArt />
           </div>
+          <div
+            ref={avatarRef}
+            className="pointer-events-auto absolute left-0 top-0 cursor-grab touch-none"
+            style={{ willChange: 'transform' }}
+          >
+            <SketchAvatar
+              label="Drawing of Mohabbat, floating in space"
+              className="block h-full w-full text-white/90 [--sketch-weight:1.7] sm:[--sketch-weight:1.4]"
+            />
+          </div>
         </div>
 
         <div className="mt-10 flex flex-col items-center text-center sm:mt-12">
           <p className="font-serif text-2xl italic text-white sm:text-3xl">This page drifted out of orbit</p>
           <p className="mt-3 text-balance text-sm text-white/55">
-            Spin the planet, throw the fours, then head back home
+            Spin the planet, throw the fours (or me), then head back home
           </p>
 
           <Link
