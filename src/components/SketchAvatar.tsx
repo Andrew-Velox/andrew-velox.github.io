@@ -12,6 +12,12 @@ const LOOK_Y = 12;
 const NOSE_FOLLOWS = 0.35; // the nose moves a little with them, so the head seems to turn
 const BLINK_MS = 160;
 
+/** Send this on window to point the eyes at something other than the pointer, like the caret in a field.
+    `{ x, y }` is a spot on screen (client pixels), `null` hands the eyes back to the pointer, `{ blink: true }`
+    blinks twice. Moving the pointer takes the eyes back too. */
+export const SKETCH_LOOK = 'sketch-look';
+export type SketchLook = { x: number; y: number } | { blink: true } | null;
+
 /** An eye or the nose: a short thick line with round ends. `scale` makes it bolder for small sizes. */
 function Pill({ eye, scale = 1 }: { eye: SketchEye; scale?: number }) {
   const half = (eye.length * scale) / 2;
@@ -61,6 +67,7 @@ export default function SketchAvatar({
     const eyesX = (eyes[0].x + eyes[1].x) / 2;
     const eyesY = (eyes[0].y + eyes[1].y) / 2;
     let pointer: { x: number; y: number } | null = null;
+    let held: { x: number; y: number } | null = null; // a spot the page asked it to look at
     let x = 0;
     let y = 0;
     let raf = 0;
@@ -72,6 +79,17 @@ export default function SketchAvatar({
 
     const onMove = (e: PointerEvent) => {
       pointer = { x: e.clientX, y: e.clientY };
+      held = null;
+    };
+    const onLook = (e: Event) => {
+      const look = (e as CustomEvent<SketchLook>).detail;
+      if (!look) held = null;
+      else if ('blink' in look) {
+        if (started) {
+          blinkAt = performance.now();
+          blinks = 1;
+        }
+      } else held = look;
     };
     const onLeave = () => {
       pointer = null;
@@ -92,13 +110,14 @@ export default function SketchAvatar({
       // Where to look: towards the pointer, further the further away it is
       let tx = 0;
       let ty = 0;
-      if (pointer) {
+      const target = held ?? pointer;
+      if (target) {
         const box = svg.getBoundingClientRect();
         const scale = box.width / VW;
         const cx = box.left + (eyesX - VX) * scale;
         const cy = box.top + (eyesY - VY) * scale;
-        const dx = pointer.x - cx;
-        const dy = pointer.y - cy;
+        const dx = target.x - cx;
+        const dy = target.y - cy;
         const distance = Math.hypot(dx, dy) || 1;
         const reach = Math.min(1, distance / Math.max(160, box.width * 0.9));
         tx = (dx / distance) * LOOK_X * reach;
@@ -157,6 +176,7 @@ export default function SketchAvatar({
 
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onMove, { passive: true });
+    window.addEventListener(SKETCH_LOOK, onLook);
     document.documentElement.addEventListener('pointerleave', onLeave);
     svg.addEventListener('pointerdown', onTap);
 
@@ -172,6 +192,7 @@ export default function SketchAvatar({
       observer.disconnect();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onMove);
+      window.removeEventListener(SKETCH_LOOK, onLook);
       document.documentElement.removeEventListener('pointerleave', onLeave);
       svg.removeEventListener('pointerdown', onTap);
       document.removeEventListener('visibilitychange', onVisibility);
