@@ -17,7 +17,7 @@ import Link from 'next/link';
 import ProfileCard from '../components/ProfileCard';
 import GithubActivity from '../components/GithubActivity';
 import ProjectsCarousel from '../components/ProjectsCarousel';
-import { ArrowRight, Briefcase, GitMerge, Layers, Mail, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, Briefcase, Layers, Mail, Sparkles, Trophy } from 'lucide-react';
 import { projects } from '../data/projects';
 import ActivitiesTimeline from '../components/AchievementsTimeline';
 import TrafficInsights from '../components/TrafficInsights';
@@ -27,26 +27,12 @@ import ExperienceTree, { type Company } from '../components/ExperienceTree';
 import { FooterLink } from '../components/FooterLink';
 import { socialLinks } from '../components/socialLinks';
 import OpenSourceList from '../components/OpenSourceList';
+import SectionHeading from '../components/SectionHeading';
 
 const GITHUB_USER = 'Andrew-Velox';
 
 // The "on this page" rail beside the content (wide screens) is switched off. Set to true to bring it back.
 const SHOW_CONTENTS_NAV: boolean = false;
-
-function SectionHeading({
-  icon: Icon,
-  children,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  children: string;
-}) {
-  return (
-    <div className="flex items-center gap-3 border-b border-white/15 pb-3">
-      <Icon className="h-6 w-6 shrink-0 text-white/80" aria-hidden />
-      <h2 className="font-serif text-2xl italic text-white sm:text-3xl">{children}</h2>
-    </div>
-  );
-}
 
 const experience: Company[] = [
   {
@@ -158,7 +144,6 @@ export default function NewHome() {
         </section>
 
         <section id="open-source" className="mt-8 scroll-mt-16">
-          <SectionHeading icon={GitMerge}>Open Source Contributions</SectionHeading>
           <OpenSourceList user={GITHUB_USER} />
         </section>
 

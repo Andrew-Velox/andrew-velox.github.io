@@ -1,100 +1,84 @@
-import { ArrowUpRight, GitMerge, Star } from 'lucide-react';
+import { GitMerge, Star } from 'lucide-react';
 import FadeIn from './FadeIn';
+import Glyph from './ui/Glyph';
+import SectionHeading from './SectionHeading';
 import { CONTRIBUTIONS } from '../data/contributions';
 import { getContributionStats } from '../lib/github';
 
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-const stars = (n: number) => compact.format(n).toLowerCase();
-
-/** Merged PRs in GitHub's merged-purple, toned down to sit beside the Activities badges */
-function MergedBadge({ count }: { count: number }) {
-  return (
-    <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-violet-300/25 bg-violet-300/[0.07] px-3 font-mono text-[13px] leading-none tabular-nums text-violet-200 shadow-[inset_0_1px_0_rgba(196,181,253,0.16)] transition-colors group-hover:border-violet-300/40 group-hover:bg-violet-300/[0.11]">
-      <GitMerge className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
-      {count}
-      <span className="text-violet-200/55">merged</span>
-    </span>
-  );
-}
+const short = (n: number) => compact.format(n).toLowerCase();
 
 // Server component: the numbers are fetched once per build, like Selected repositories.
+// Each row is the project, one line on what I did, and its figures as glyphs; the merged count is the one thing in sky blue.
 export default async function OpenSourceList({ user }: { user: string }) {
   const list = await getContributionStats(user, CONTRIBUTIONS);
   const totalMerged = list.reduce((sum, c) => sum + c.mergedPrs, 0);
 
   return (
-    <div>
-      <p className="mt-3 font-mono text-xs tabular-nums text-white/40">
-        {totalMerged} merged pull requests across {list.length} projects
-      </p>
+    <>
+      <SectionHeading
+        icon={GitMerge}
+        aside={<Glyph icon={GitMerge} value={totalMerged} label="merged pull requests" className="text-sm text-sky-300" />}
+      >
+        Open Source Contributions
+      </SectionHeading>
 
-      <ul className="mt-5 space-y-2">
+      <ul className="mt-4 space-y-1">
         {list.map((c, i) => {
           const [owner, name] = c.repo.split('/');
           return (
             <li key={c.repo}>
-            <FadeIn delay={80 + i * 90} distance={16}>
-              <a
-                href={`https://github.com/${c.repo}/pulls?q=${encodeURIComponent(`is:pr is:merged author:${user}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${c.repo}: my merged pull requests`}
-                className="group -mx-3 grid grid-cols-[40px_minmax(0,1fr)] gap-x-4 rounded-xl border border-transparent px-3 py-4 transition-colors hover:border-white/10 hover:bg-white/[0.025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
-              >
-                {/* Letter underneath, avatar on top: if the image fails, the letter shows */}
-                <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-white/10 text-base font-medium text-white ring-1 ring-white/10 transition-[box-shadow] group-hover:ring-white/25">
-                  {owner[0].toUpperCase()}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`https://github.com/${owner}.png?size=96`}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    width={40}
-                    height={40}
-                    className="absolute inset-0 h-full w-full object-cover"
-                  />
-                </span>
+              <FadeIn delay={i * 50} distance={8} duration={400}>
+                <a
+                  href={`https://github.com/${c.repo}/pulls?q=${encodeURIComponent(`is:pr is:merged author:${user}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={c.about}
+                  className="group -mx-3 grid grid-cols-[40px_minmax(0,1fr)_auto] gap-x-4 rounded-xl px-3 py-3 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
+                >
+                  {/* Letter underneath, avatar on top: if the image fails, the letter shows */}
+                  <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-white/10 text-base font-medium text-white">
+                    {owner[0].toUpperCase()}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`https://github.com/${owner}.png?size=96`}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      width={40}
+                      height={40}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  </span>
 
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                    <div className="min-w-0">
-                      <h3 className="flex items-center gap-1 text-base font-medium leading-5 text-white">
-                        <span className="text-white/45">{owner}</span>
-                        <span className="text-white/25">/</span>
-                        <span className="underline-offset-4 decoration-white/30 group-hover:underline">{name}</span>
-                        <ArrowUpRight
-                          className="h-4 w-4 shrink-0 text-white/40 transition-[transform,color] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white"
-                          strokeWidth={1.5}
-                          aria-hidden
-                        />
-                      </h3>
-                      <p className="mt-0.5 text-sm leading-5 text-white/45">{c.about}</p>
-                    </div>
-                    <MergedBadge count={c.mergedPrs} />
+                  <div className="min-w-0">
+                    <h3 className="truncate text-base font-medium leading-5 text-white">
+                      <span className="text-white/45">{owner}/</span>
+                      {name}
+                    </h3>
+                    <p className="mt-1 text-sm leading-5 text-white/60">{c.work}</p>
+                    <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs leading-4 text-white/40">
+                      <span className="inline-flex items-center gap-1.5 font-mono">
+                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.languageColor }} aria-hidden />
+                        {c.language}
+                      </span>
+                      <Glyph icon={Star} value={short(c.stars)} label="stars" />
+                      <span className="font-mono">{c.role.toLowerCase()}</span>
+                    </p>
                   </div>
 
-                  <p className="mt-3 max-w-[68ch] text-sm leading-6 text-white/65">{c.work}</p>
-
-                  <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs leading-5 text-white/40">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.languageColor }} />
-                      {c.language}
-                    </span>
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <Star className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-                      {stars(c.stars)}
-                      <span className="sr-only">stars</span>
-                    </span>
-                    <span>{c.role}</span>
-                  </p>
-                </div>
-              </a>
-            </FadeIn>
+                  <Glyph
+                    icon={GitMerge}
+                    value={c.mergedPrs}
+                    label={c.mergedPrs === 1 ? 'merged pull request' : 'merged pull requests'}
+                    className="self-start text-sm leading-5 text-sky-300"
+                  />
+                </a>
+              </FadeIn>
             </li>
           );
         })}
       </ul>
-    </div>
+    </>
   );
 }

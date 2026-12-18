@@ -16,7 +16,7 @@ export const PINNED_REPOSITORIES: PinnedRepo[] = [
   {
     name: 'animfetch',
     repo: 'Andrew-Velox/animfetch',
-    description: 'Animated terminal system fetch you can work inside. 18 animations, zero dependencies.',
+    description: 'Animated terminal system fetch you can work inside. 18 animations, zero dependencies',
     language: 'Rust',
     languageColor: '#dea584',
     stars: 183,
@@ -26,7 +26,7 @@ export const PINNED_REPOSITORIES: PinnedRepo[] = [
   {
     name: 'ziex',
     repo: 'ziex-dev/ziex',
-    description: 'Full-stack web framework for Zig. HTML syntax directly within Zig code, just like JSX but for Zig!',
+    description: 'Full-stack web framework for Zig, with HTML syntax inside Zig code like JSX',
     language: 'Zig',
     languageColor: '#ec915c',
     stars: 456,
@@ -36,7 +36,7 @@ export const PINNED_REPOSITORIES: PinnedRepo[] = [
   {
     name: 'codeforces-stats',
     repo: 'Andrew-Velox/codeforces-stats',
-    description: 'Codeforces stats cards for your GitHub README, a showcase for competitive programmers.',
+    description: 'Codeforces stats cards for your GitHub README, a showcase for competitive programmers',
     language: 'JavaScript',
     languageColor: '#f1e05a',
     stars: 26,
@@ -46,7 +46,7 @@ export const PINNED_REPOSITORIES: PinnedRepo[] = [
   {
     name: 'CF Submission Fetcher',
     repo: 'Andrew-Velox/Codeforces-Submission-Fetcher-Extension',
-    description: 'Chrome extension that exports your accepted Codeforces submissions as a README.',
+    description: 'Chrome extension that exports your accepted Codeforces submissions as a README',
     language: 'JavaScript',
     languageColor: '#f1e05a',
     stars: 20,
@@ -56,7 +56,7 @@ export const PINNED_REPOSITORIES: PinnedRepo[] = [
   {
     name: 'awesome-zig-llm',
     repo: 'Andrew-Velox/awesome-zig-llm',
-    description: 'Curated list of LLM, machine learning and AI projects built with Zig.',
+    description: 'Curated list of LLM, machine learning and AI projects built with Zig',
     language: 'Zig',
     languageColor: '#ec915c',
     stars: 24,
@@ -66,7 +66,7 @@ export const PINNED_REPOSITORIES: PinnedRepo[] = [
   {
     name: 'rust-user-map',
     repo: 'Andrew-Velox/rust-user-map',
-    description: 'A community-driven world map where Rustaceans pin their locations.',
+    description: 'A community-driven world map where Rustaceans pin their locations',
     language: 'Rust',
     languageColor: '#dea584',
     stars: 6,
