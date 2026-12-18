@@ -15,13 +15,13 @@ export interface PinnedRepo {
 export const PINNED_REPOSITORIES: PinnedRepo[] = [
   {
     name: 'animfetch',
-    repo: 'Andrew-Velox/animfetch',
+    repo: 'Axenith/animfetch',
     description: 'Animated terminal system fetch you can work inside. 18 animations, zero dependencies',
     language: 'Rust',
     languageColor: '#dea584',
     stars: 183,
     forks: 5,
-    url: 'https://github.com/Andrew-Velox/animfetch',
+    url: 'https://github.com/Axenith/animfetch',
   },
   {
     name: 'ziex',

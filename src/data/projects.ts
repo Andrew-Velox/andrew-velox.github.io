@@ -8,7 +8,7 @@ export const projects: Project[] = [
       tags: ['Rust', 'CLI', 'Terminal', 'Linux', 'macOS'],
       category: 'tools',
       link: 'https://aur.archlinux.org/packages/animfetch-bin',
-      github: 'https://github.com/Andrew-Velox/animfetch',
+      github: 'https://github.com/Axenith/animfetch',
       image: '/images/projects/animfetch.webp',
   },
   {
