@@ -9,8 +9,8 @@ type LandPolygon = [number, number][][];
 type ColorName = 'deep' | 'ocean' | 'light' | 'cloud' | 'body';
 type Texture = { detail: Float32Array; flags: Uint8Array };
 
-const MAP_W = 720;
-const MAP_H = 360;
+export const MAP_W = 720;
+export const MAP_H = 360;
 const TWO_PI = Math.PI * 2;
 const MAX_CANVAS_WIDTH = 960;
 const PIXEL_SIZE = 2;
@@ -23,9 +23,9 @@ const WHEEL_PULL = 900; // wheel or trackpad distance needed to open
 const TOUCH_PULL = 280; // finger distance needed to open
 const GIVE = 0.14; // how far it comes up just short of opening (1 would be fully open)
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-const DEFAULT_COLORS: Record<ColorName, string> = {
+export const DEFAULT_COLORS: Record<ColorName, string> = {
   deep: '19 54 103',
   ocean: '35 112 190',
   light: '169 220 249',
@@ -79,7 +79,7 @@ function getLandMask() {
   return landMask;
 }
 
-function getWorldTexture() {
+export function getWorldTexture() {
   if (worldTexture) return worldTexture;
   const land = getLandMask();
   if (!land) return null;
@@ -176,7 +176,7 @@ const FLIP = 0.9; // seconds for the somersault a tap gives it
 const MAX_THROW = 2000; // px per second
 const LAND_AFTER = 8; // seconds: however it is doing by then, it settles back on its orbit
 
-const satelliteColors = {
+export const satelliteColors = {
   '--vector-globe-deep': DEFAULT_COLORS.deep,
   '--vector-globe-ocean': DEFAULT_COLORS.ocean,
   '--vector-globe-light': DEFAULT_COLORS.light,
@@ -184,7 +184,7 @@ const satelliteColors = {
   '--vector-globe-body': DEFAULT_COLORS.body,
 } as CSSProperties;
 
-function SatelliteArt() {
+export function SatelliteArt() {
   return (
     <svg viewBox="0 0 64 48" className="pointer-events-none h-full w-full" fill="none">
       <g stroke="rgb(var(--vector-globe-deep))" strokeWidth="1.4" strokeLinejoin="round">
