@@ -1,7 +1,8 @@
 'use client';
 
 // Recreates the reference site's blue dithered Earth and orbiting satellite for this portfolio footer.
-import { useEffect, useId, useRef, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import landPolygons from '../lib/ditherEarth.json';
 
 type LandPolygon = [number, number][][];
@@ -159,12 +160,280 @@ function readPalette(element: Element) {
   });
 }
 
+// --- The satellite can be picked up, dragged and thrown; it drifts off, then glides back to its orbit ---
+const SAT_W = 48; // h-9 w-12
+const SAT_H = 36;
+// Let go, it coasts on the throw like something in space, slowing to a near stop as the momentum fades. Only then
+// does the orbit's pull come in and draw it home, easing out: the closer it gets the slower it goes, so it settles
+// into place instead of swinging past.
+const DRIFT = 0.4; // seconds for the throw's momentum to fade (time constant)
+const HOLD = 0.7; // seconds after letting go before the orbit starts pulling, by when most of the throw is spent
+const PULL_IN = 0.6; // seconds for the pull home to build up after that
+const HOME = 0.5; // seconds: how quickly the gap to the orbit closes once the pull is in (time constant)
+const SPIN_FADE = 0.5; // seconds for a tumble to die down
+const TURN_HOME = 0.5; // and for it to turn back to the orbit's angle
+const FLIP = 0.9; // seconds for the somersault a tap gives it
+const MAX_THROW = 2000; // px per second
+const LAND_AFTER = 8; // seconds: however it is doing by then, it settles back on its orbit
+
+const satelliteColors = {
+  '--vector-globe-deep': DEFAULT_COLORS.deep,
+  '--vector-globe-ocean': DEFAULT_COLORS.ocean,
+  '--vector-globe-light': DEFAULT_COLORS.light,
+  '--vector-globe-cloud': DEFAULT_COLORS.cloud,
+  '--vector-globe-body': DEFAULT_COLORS.body,
+} as CSSProperties;
+
+function SatelliteArt() {
+  return (
+    <svg viewBox="0 0 64 48" className="pointer-events-none h-full w-full" fill="none">
+      <g stroke="rgb(var(--vector-globe-deep))" strokeWidth="1.4" strokeLinejoin="round">
+        <path d="M21 26h23" />
+        <path d="m3 19 17-3 3 17-17 3zm38-6 17-3 3 17-17 3z" fill="rgb(var(--vector-globe-ocean))" />
+        <path d="m5 21 13-2 2 12-13 2zm38-6 13-2 2 12-13 2z" fill="rgb(var(--vector-globe-light))" />
+        <path d="m10 20 2 12m2-13 2 12M6 25l13-2M7 29l13-2m27-13 2 12m2-13 2 12m-9-7 13-2m-12 6 13-2" stroke="rgb(var(--vector-globe-ocean))" strokeWidth="1" />
+        <path d="m24 19 10-2 7 7-2 13-11 2-6-7z" fill="rgb(var(--vector-globe-body))" />
+        <path d="m24 19 7 7 10-2-7-7z" fill="rgb(var(--vector-globe-cloud))" />
+        <path d="m31 26 10-2-2 13-11 2z" fill="rgb(var(--vector-globe-light))" />
+        <path d="m31 26-3 13m4-22 1-6" />
+        <path d="m26 8 13-2c0 5-3 8-6 8s-6-2-7-6Z" fill="rgb(var(--vector-globe-cloud))" />
+        <path d="m33 9 3-6m-1 0h2" strokeLinecap="round" />
+      </g>
+      <path d="M25 27h2v2h-2zm1 5h2v2h-2zm7-3h2v2h-2zm2 4h2v2h-2z" fill="rgb(var(--vector-globe-ocean))" opacity="0.65" />
+    </svg>
+  );
+}
+
+/**
+ * Press the satellite to pick it up, drag it about, and let go: it drifts off with the throw, tumbling, then glides
+ * back to the point on its orbit it has reached by then (the orbit keeps going while it is away), slowing as it
+ * arrives. A tap without a drag makes it hop and somersault. While it is off its orbit a copy fixed to the page (the
+ * flyer) is shown instead, since the footer clips anything that leaves it; the copy is laid exactly over the real
+ * one when they swap, so there is no jump.
+ */
+function useThrowableSatellite(
+  satelliteRef: React.RefObject<HTMLDivElement | null>,
+  flyerRef: React.RefObject<HTMLDivElement | null>,
+  ready: boolean,
+) {
+  useEffect(() => {
+    const satellite = satelliteRef.current;
+    const flyer = flyerRef.current;
+    if (!ready || !satellite || !flyer) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let mode: 'orbit' | 'held' | 'free' = 'orbit';
+    // While held: where it is on the page. Once let go: how far it is from its orbit spot, so it follows the spot
+    // as the orbit carries on, and the gap is all that has to close.
+    let x = 0;
+    let y = 0;
+    let vx = 0; // what is left of the throw, px per second
+    let vy = 0;
+    let angle = 0; // degrees; once let go, the turn away from the orbit's
+    let spin = 0; // degrees per second
+    let scale = 1;
+    let held = { id: -1, offsetX: 0, offsetY: 0, startX: 0, startY: 0, moved: false };
+    let trail: { x: number; y: number; t: number }[] = [];
+    let frame = 0;
+    let last = 0;
+    let freedAt = 0; // when it was let go, performance.now() time
+    let flipAt = -Infinity; // when a tap started a somersault
+
+    /** Where the satellite is on its orbit right now, in viewport pixels, with its turn, size and fade */
+    const orbitSpot = () => {
+      const box = satellite.getBoundingClientRect();
+      const style = getComputedStyle(satellite);
+      const m = new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform);
+      return {
+        x: box.left + box.width / 2,
+        y: box.top + box.height / 2,
+        angle: (Math.atan2(m.b, m.a) * 180) / Math.PI,
+        scale: Math.hypot(m.a, m.b) || 1,
+        opacity: Number(style.opacity),
+      };
+    };
+
+    const paint = (px: number, py: number, turn: number, opacity: number) => {
+      flyer.style.transform = `translate(${px - SAT_W / 2}px, ${py - SAT_H / 2}px) rotate(${turn}deg) scale(${scale})`;
+      flyer.style.opacity = String(opacity);
+    };
+
+    const land = () => {
+      mode = 'orbit';
+      cancelAnimationFrame(frame);
+      frame = 0;
+      flyer.style.display = 'none';
+      satellite.style.visibility = '';
+    };
+
+    /** Speed of the pointer over the last moment */
+    const trailSpeed = () => {
+      if (trail.length < 2) return { x: 0, y: 0 };
+      const first = trail[0];
+      const end = trail[trail.length - 1];
+      const dt = Math.max(16, end.t - first.t) / 1000;
+      return { x: (end.x - first.x) / dt, y: (end.y - first.y) / dt };
+    };
+
+    /** How far through a tap's somersault it is (1 when done or none), and the turn that adds: one whole turn, easing in and out */
+    const somersault = () => {
+      const flipped = Math.min(1, (performance.now() - flipAt) / (FLIP * 1000));
+      const flip = flipped < 1 ? -360 * (flipped < 0.5 ? 4 * flipped ** 3 : 1 - (-2 * flipped + 2) ** 3 / 2) : 0;
+      return { flipped, flip };
+    };
+
+    // Turns are the same every 360 degrees: keep the gap between -180 and 180, so it turns back the short way
+    const wrap = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360) - 180;
+
+    const step = (time: number) => {
+      const passed = last ? Math.min(0.05, (time - last) / 1000) : 1 / 60;
+      last = time;
+      const spot = orbitSpot();
+
+      if (mode === 'held') {
+        // Swings a little with the drag, like something hanging from the finger, and is lifted slightly bigger
+        const swing = Math.max(-30, Math.min(30, trailSpeed().x * 0.02));
+        const ease = 1 - Math.exp(-passed / 0.12);
+        angle += (spot.angle + swing - angle) * ease;
+        scale += (spot.scale * 1.15 - scale) * ease;
+        paint(x, y, angle, 1);
+        frame = requestAnimationFrame(step);
+        return;
+      }
+
+      // The throw plays out first; the pull home only builds up once it has nearly stopped
+      const since = (performance.now() - freedAt) / 1000;
+      const ramp = Math.max(0, Math.min(1, (since - HOLD) / PULL_IN));
+      const pull = (ramp * ramp * (3 - 2 * ramp)) / HOME;
+      const turnPull = (ramp * ramp * (3 - 2 * ramp)) / TURN_HOME;
+
+      const { flipped, flip } = somersault();
+
+      for (let left = passed; left > 0; left -= 1 / 120) {
+        const dt = Math.min(left, 1 / 120);
+        vx *= Math.exp(-dt / DRIFT);
+        vy *= Math.exp(-dt / DRIFT);
+        x = (x + vx * dt) * Math.exp(-dt * pull);
+        y = (y + vy * dt) * Math.exp(-dt * pull);
+        spin *= Math.exp(-dt / SPIN_FADE);
+        angle = (angle + spin * dt) * Math.exp(-dt * turnPull);
+        if (Math.abs(spin) < 90) angle = wrap(angle);
+      }
+      scale += (spot.scale - scale) * (1 - Math.exp(-passed / 0.3));
+
+      const distance = Math.hypot(x, y);
+      const settled = distance < 0.6 && Math.hypot(vx, vy) < 3 && Math.abs(angle) < 1 && Math.abs(spin) < 5 && flipped >= 1;
+      if (settled || since > LAND_AFTER) return land();
+      // Coming home behind the globe, it fades as the real one would
+      paint(spot.x + x, spot.y + y, spot.angle + angle + flip, spot.opacity + (1 - spot.opacity) * Math.min(1, distance / 60));
+      frame = requestAnimationFrame(step);
+    };
+
+    const run = () => {
+      if (frame) return;
+      last = 0;
+      frame = requestAnimationFrame(step);
+    };
+
+    const onPress = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      const spot = orbitSpot();
+      if (mode === 'orbit') {
+        if (spot.opacity < 0.4) return; // round the back of the globe: leave it be
+        ({ x, y, angle, scale } = spot);
+        satellite.style.visibility = 'hidden';
+        flyer.style.display = 'block';
+        paint(x, y, angle, 1);
+      } else if (mode === 'free') {
+        // Caught in flight: back to page positions, keeping any somersault's turn where it is
+        x += spot.x;
+        y += spot.y;
+        angle += spot.angle + somersault().flip;
+        flipAt = -Infinity;
+      }
+      vx = vy = spin = 0;
+      e.preventDefault();
+      e.stopPropagation();
+      mode = 'held';
+      held = { id: e.pointerId, offsetX: e.clientX - x, offsetY: e.clientY - y, startX: e.clientX, startY: e.clientY, moved: false };
+      trail = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }];
+      try {
+        flyer.setPointerCapture(e.pointerId);
+      } catch {
+        // The pointer is already gone (or was never real): the drag just will not follow it
+      }
+      flyer.style.cursor = 'grabbing';
+      run();
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (mode !== 'held' || e.pointerId !== held.id) return;
+      x = e.clientX - held.offsetX;
+      y = e.clientY - held.offsetY;
+      if (Math.hypot(e.clientX - held.startX, e.clientY - held.startY) > 4) held.moved = true;
+      trail.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+      trail = trail.filter((point) => e.timeStamp - point.t <= 100);
+    };
+
+    const onLetGo = (e: PointerEvent) => {
+      if (mode !== 'held' || e.pointerId !== held.id) return;
+      flyer.style.cursor = '';
+      if (reducedMotion.matches) return land();
+
+      // From here on it is measured from its orbit spot
+      const spot = orbitSpot();
+      x -= spot.x;
+      y -= spot.y;
+      angle = wrap(angle - spot.angle);
+      mode = 'free';
+      freedAt = performance.now();
+
+      if (!held.moved) {
+        // A tap: a little hop and a somersault
+        vy = -320;
+        flipAt = freedAt;
+        return;
+      }
+      // Held still before letting go: it is just put down, not thrown
+      const still = e.timeStamp - (trail[trail.length - 1]?.t ?? 0) > 80;
+      const speed = still ? { x: 0, y: 0 } : trailSpeed();
+      const fast = Math.hypot(speed.x, speed.y);
+      const cap = fast > MAX_THROW ? MAX_THROW / fast : 1;
+      vx = speed.x * cap;
+      vy = speed.y * cap;
+      spin = Math.max(-600, Math.min(600, vx * 0.2));
+    };
+
+    satellite.addEventListener('pointerdown', onPress);
+    flyer.addEventListener('pointerdown', onPress);
+    flyer.addEventListener('pointermove', onMove);
+    flyer.addEventListener('pointerup', onLetGo);
+    flyer.addEventListener('pointercancel', onLetGo);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      satellite.removeEventListener('pointerdown', onPress);
+      flyer.removeEventListener('pointerdown', onPress);
+      flyer.removeEventListener('pointermove', onMove);
+      flyer.removeEventListener('pointerup', onLetGo);
+      flyer.removeEventListener('pointercancel', onLetGo);
+      flyer.style.display = 'none';
+      satellite.style.visibility = '';
+    };
+  }, [satelliteRef, flyerRef, ready]);
+}
+
 export default function DitherGlobe() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const satelliteRef = useRef<HTMLDivElement>(null);
   const grabRef = useRef<HTMLDivElement>(null);
+  const flyerRef = useRef<HTMLDivElement>(null);
   const patternId = useId().replace(/:/g, '');
+  // The flyer is portalled to <body>, which only exists once mounted
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useThrowableSatellite(satelliteRef, flyerRef, mounted);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -491,6 +760,8 @@ export default function DitherGlobe() {
     };
 
     const onTouchStart = (e: TouchEvent) => {
+      // A finger on the satellite is throwing it, not pulling the page
+      if ((e.target as Element | null)?.closest?.('[data-satellite]')) return void (touchStart = null);
       // A finger on the open globe is turning it, not asking to close it
       if (opened && e.target === grab) return void (touchStart = null);
       touchStart = opened || atEnd() ? e.touches[0].clientY : null;
@@ -588,24 +859,11 @@ export default function DitherGlobe() {
       >
         <div
           ref={satelliteRef}
-          className="pointer-events-none absolute left-1/2 top-0 z-10 h-9 w-12"
+          data-satellite=""
+          className="pointer-events-auto absolute left-1/2 top-0 z-10 h-9 w-12 cursor-grab touch-none select-none"
           style={{ transform: 'translate(-120px, 12px) rotate(-28deg)' }}
         >
-          <svg viewBox="0 0 64 48" className="h-full w-full" fill="none">
-            <g stroke="rgb(var(--vector-globe-deep))" strokeWidth="1.4" strokeLinejoin="round">
-              <path d="M21 26h23" />
-              <path d="m3 19 17-3 3 17-17 3zm38-6 17-3 3 17-17 3z" fill="rgb(var(--vector-globe-ocean))" />
-              <path d="m5 21 13-2 2 12-13 2zm38-6 13-2 2 12-13 2z" fill="rgb(var(--vector-globe-light))" />
-              <path d="m10 20 2 12m2-13 2 12M6 25l13-2M7 29l13-2m27-13 2 12m2-13 2 12m-9-7 13-2m-12 6 13-2" stroke="rgb(var(--vector-globe-ocean))" strokeWidth="1" />
-              <path d="m24 19 10-2 7 7-2 13-11 2-6-7z" fill="rgb(var(--vector-globe-body))" />
-              <path d="m24 19 7 7 10-2-7-7z" fill="rgb(var(--vector-globe-cloud))" />
-              <path d="m31 26 10-2-2 13-11 2z" fill="rgb(var(--vector-globe-light))" />
-              <path d="m31 26-3 13m4-22 1-6" />
-              <path d="m26 8 13-2c0 5-3 8-6 8s-6-2-7-6Z" fill="rgb(var(--vector-globe-cloud))" />
-              <path d="m33 9 3-6m-1 0h2" strokeLinecap="round" />
-            </g>
-            <path d="M25 27h2v2h-2zm1 5h2v2h-2zm7-3h2v2h-2zm2 4h2v2h-2z" fill="rgb(var(--vector-globe-ocean))" opacity="0.65" />
-          </svg>
+          <SatelliteArt />
         </div>
 
         <canvas ref={canvasRef} className="block h-full w-full" style={{ imageRendering: 'pixelated' }} />
@@ -623,6 +881,20 @@ export default function DitherGlobe() {
           </svg>
         </noscript>
       </div>
+
+      {mounted &&
+        createPortal(
+          <div
+            ref={flyerRef}
+            data-satellite=""
+            aria-hidden="true"
+            className="pointer-events-auto fixed left-0 top-0 z-[70] cursor-grab touch-none select-none"
+            style={{ ...satelliteColors, display: 'none', width: SAT_W, height: SAT_H, willChange: 'transform' }}
+          >
+            <SatelliteArt />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
