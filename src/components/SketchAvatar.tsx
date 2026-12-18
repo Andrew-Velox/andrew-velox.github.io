@@ -5,19 +5,19 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { AVATAR_SKETCH, type SketchEye } from '../data/avatarSketch';
 
-const { viewBox, strokeWidth, drawn, strokes, eyes, nose } = AVATAR_SKETCH;
-const [VX, VY, VW] = viewBox.split(' ').map(Number);
+const { viewBox, face, strokeWidth, drawn, strokes, eyes, nose } = AVATAR_SKETCH;
 
 const LOOK_X = 16; // how far the eyes can move, in drawing units
 const LOOK_Y = 12;
 const NOSE_FOLLOWS = 0.35; // the nose moves a little with them, so the head seems to turn
 const BLINK_MS = 160;
 
-function Pill({ eye }: { eye: SketchEye }) {
-  const half = eye.length / 2;
+/** An eye or the nose: a short thick line with round ends. `scale` makes it bolder for small sizes. */
+function Pill({ eye, scale = 1 }: { eye: SketchEye; scale?: number }) {
+  const half = (eye.length * scale) / 2;
   return (
     <g transform={`rotate(${eye.angle})`}>
-      <path d={`M${-half} 0L${half} 0`} strokeWidth={eye.width} />
+      <path d={`M${-half} 0L${half} 0`} strokeWidth={eye.width * scale} />
     </g>
   );
 }
@@ -27,6 +27,9 @@ export default function SketchAvatar({
   weight = 1,
   label = 'Drawing of Mohabbat',
   drawOnView = false,
+  crop = 'full',
+  eyeScale = 1,
+  minLength = 0,
 }: {
   className?: string;
   /** thicker lines for small sizes; the CSS variable --sketch-weight, if set, wins (so it can change with the screen) */
@@ -34,7 +37,14 @@ export default function SketchAvatar({
   label?: string;
   /** hold the drawing until it scrolls into view, for places below the fold */
   drawOnView?: boolean;
+  /** the whole drawing, or a square around the face for small round badges */
+  crop?: 'full' | 'face';
+  /** bolder eyes, for small sizes */
+  eyeScale?: number;
+  /** leave out strokes shorter than this (in drawing units), which only add noise when small */
+  minLength?: number;
 }) {
+  const frame = crop === 'face' ? face : viewBox;
   const svgRef = useRef<SVGSVGElement>(null);
   const lookRef = useRef<SVGGElement>(null);
   const noseRef = useRef<SVGGElement>(null);
@@ -47,12 +57,13 @@ export default function SketchAvatar({
     if (!svg || !look || !noseEl) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const [VX, VY, VW] = frame.split(' ').map(Number);
     const eyesX = (eyes[0].x + eyes[1].x) / 2;
     const eyesY = (eyes[0].y + eyes[1].y) / 2;
     let pointer: { x: number; y: number } | null = null;
     let x = 0;
     let y = 0;
-    let frame = 0;
+    let raf = 0;
     let last = 0;
     let blinkAt = Infinity; // set once the drawing starts
     let started = false;
@@ -117,7 +128,7 @@ export default function SketchAvatar({
       }
       for (const lid of lidRefs.current) lid?.setAttribute('transform', `scale(1 ${open.toFixed(3)})`);
 
-      frame = requestAnimationFrame(tick);
+      raf = requestAnimationFrame(tick);
     };
 
     // A tap on the face blinks right away
@@ -136,9 +147,9 @@ export default function SketchAvatar({
     const observer = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
-        cancelAnimationFrame(frame);
+        cancelAnimationFrame(raf);
         last = 0;
-        if (inView && !document.hidden) frame = requestAnimationFrame(tick);
+        if (inView && !document.hidden) raf = requestAnimationFrame(tick);
       },
       { threshold: 0 },
     );
@@ -150,14 +161,14 @@ export default function SketchAvatar({
     svg.addEventListener('pointerdown', onTap);
 
     const onVisibility = () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(raf);
       last = 0;
-      if (inView && !document.hidden) frame = requestAnimationFrame(tick);
+      if (inView && !document.hidden) raf = requestAnimationFrame(tick);
     };
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(raf);
       observer.disconnect();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onMove);
@@ -165,12 +176,12 @@ export default function SketchAvatar({
       svg.removeEventListener('pointerdown', onTap);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [drawOnView]);
+  }, [drawOnView, frame]);
 
   return (
     <svg
       ref={svgRef}
-      viewBox={viewBox}
+      viewBox={frame}
       className={`sketch-avatar ${drawOnView ? 'sketch-waiting' : ''} ${className ?? ''}`}
       fill="none"
       stroke="currentColor"
@@ -185,15 +196,20 @@ export default function SketchAvatar({
       role="img"
       aria-label={label}
     >
-      {strokes.map((stroke, index) => (
-        <path
-          key={index}
-          className="sketch-line"
-          d={stroke.d}
-          pathLength={1}
-          style={{ animationDelay: `${stroke.delay}s`, animationDuration: `${stroke.duration}s` }}
-        />
-      ))}
+      {strokes.map((stroke, index) =>
+        stroke.length < minLength ? null : (
+          <path
+            key={index}
+            className="sketch-line"
+            d={stroke.d}
+            pathLength={1}
+            style={{
+              animationDelay: `${stroke.delay}s`,
+              animationDuration: `${stroke.duration}s`,
+            }}
+          />
+        ),
+      )}
 
       <g className="sketch-face">
         <g ref={lookRef}>
@@ -204,14 +220,14 @@ export default function SketchAvatar({
                   lidRefs.current[index] = el;
                 }}
               >
-                <Pill eye={eye} />
+                <Pill eye={eye} scale={eyeScale} />
               </g>
             </g>
           ))}
         </g>
         <g ref={noseRef}>
           <g transform={`translate(${nose.x} ${nose.y})`}>
-            <Pill eye={nose} />
+            <Pill eye={nose} scale={Math.min(eyeScale, 1.4)} />
           </g>
         </g>
       </g>

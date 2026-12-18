@@ -9,6 +9,7 @@ import ThemeSwitch from './ThemeSwitch';
 import MobileDock from './MobileDock';
 import { LIGHT_MODE_ENABLED } from '../lib/toggleTheme';
 import MusicPanel, { WaveIcon, type Track } from './MusicPlayer';
+import SketchAvatar from './SketchAvatar';
 
 // Order matches the sections on the home page; ids are set on those <section>s.
 const LINKS = [
@@ -251,8 +252,10 @@ export default function SiteNavbar({ tracks = [] }: { tracks?: Track[] }) {
                   open ? 'h-9 w-9 sm:h-10 sm:w-10' : 'h-7 w-7 sm:h-8 sm:w-8'
                 }`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/profile/prof.jpg" alt="Mohabbat" width={40} height={40} className="h-full w-full object-cover" draggable={false} />
+                {/* The drawn avatar, light like the favicon (kept so in light mode too); it draws itself on as the page opens */}
+                <span className="keep-colors block h-full w-full bg-[#fafafa] text-[#111]">
+                  <SketchAvatar crop="face" weight={2.6} eyeScale={2} minLength={110} label="Mohabbat" className="block h-full w-full" />
+                </span>
               </Link>
 
               <button
