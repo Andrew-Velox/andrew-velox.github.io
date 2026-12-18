@@ -487,5 +487,20 @@ html.light .loader-star { background: #4a6f96; }
   .avatar-fluff-dot { opacity: 0.3; }
 }
 
+/* A wink, while the svg has data-wink (set by script when the victory hand is tapped): one eye shuts into a ^,
+   its cheek blushes and two sparkles pop out. Transitions rather than keyframes, so tapping again just holds the wink */
+.avatar-fluff-wink-eye { transform-box: fill-box; transform-origin: center; transition: transform 120ms ease-out; }
+.avatar-fluff-wink-lid { opacity: 0; transition: opacity 120ms ease-out; }
+.avatar-fluff-wink-blush { transform-box: fill-box; transform-origin: center; transition: opacity 250ms ease-out, transform 250ms ease-out; }
+.avatar-fluff-wink-spark { transform-box: fill-box; transform-origin: center; opacity: 0; transform: scale(0) rotate(-60deg); transition: opacity 180ms ease-out, transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.avatar-fluff-wink-spark-late { transition-delay: 70ms; }
+.avatar-fluff[data-wink] .avatar-fluff-wink-eye { transform: scaleY(0); }
+.avatar-fluff[data-wink] .avatar-fluff-wink-lid { opacity: 1; transition-delay: 60ms; }
+.avatar-fluff[data-wink] .avatar-fluff-wink-blush { opacity: 1; transform: scale(1.12); }
+.avatar-fluff[data-wink] .avatar-fluff-wink-spark { opacity: 1; transform: scale(1) rotate(0deg); }
+@media (prefers-reduced-motion: reduce) {
+  .avatar-fluff-wink-eye, .avatar-fluff-wink-lid, .avatar-fluff-wink-blush, .avatar-fluff-wink-spark { transition: none; }
+}
+
 /* While the wind blows the eyes on the fluffy top screw shut, and open again when it drops (--gust is set by script on the picture's svg) */
 .avatar-fluff-squint { transform-box: fill-box; transform-origin: center; transform: scaleY(calc(1 - var(--gust, 0) * 0.9)); }

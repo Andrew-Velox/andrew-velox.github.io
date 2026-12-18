@@ -539,9 +539,36 @@ function useSnowWind(svg: React.RefObject<SVGSVGElement | null>) {
   }, [svg]);
 }
 
+/** Sent on window to make the face wink, e.g. by the victory hand: `window.dispatchEvent(new Event(WINK_EVENT))` */
+export const WINK_EVENT = 'avatar-fluff-wink';
+const WINK_MS = 900; // as long as the hand stays raised after a tap; another wink while winking holds it longer
+
+/** Winks while the svg has data-wink; the look of it is in globals.css */
+function useWink(svg: React.RefObject<SVGSVGElement | null>) {
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    let timer: number | undefined;
+    const wink = () => {
+      el.setAttribute('data-wink', '');
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => el.removeAttribute('data-wink'), WINK_MS);
+    };
+    window.addEventListener(WINK_EVENT, wink);
+    return () => {
+      window.removeEventListener(WINK_EVENT, wink);
+      window.clearTimeout(timer);
+    };
+  }, [svg]);
+}
+
+// A four-pointed sparkle, 9 across, centred on 0 0
+const SPARK_PATH = 'M0-4.5Q.7-.7 4.5 0Q.7.7 0 4.5Q-.7.7-4.5 0Q-.7-.7 0-4.5Z';
+
 export default function AvatarFluff() {
   const svg = useRef<SVGSVGElement>(null);
   useSnowWind(svg);
+  useWink(svg);
   const ears = [
     { mirrored: false, ...useEar(false) },
     { mirrored: true, ...useEar(true) },
@@ -619,11 +646,21 @@ export default function AvatarFluff() {
       <g className="avatar-fluff-squint">
         <ellipse className="avatar-fluff-eye" cx={C - 22} cy="22" rx="3.2" ry="5" fill="#5f84dc" />
       </g>
-      <g className="avatar-fluff-squint">
-        <ellipse className="avatar-fluff-eye" cx={C + 22} cy="22" rx="3.2" ry="5" fill="#5f84dc" />
+      {/* The eye on the hand's side is the one that winks: it shuts into a happy ^, its cheek blushes and two sparkles pop out */}
+      <g className="avatar-fluff-wink-eye">
+        <g className="avatar-fluff-squint">
+          <ellipse className="avatar-fluff-eye" cx={C + 22} cy="22" rx="3.2" ry="5" fill="#5f84dc" />
+        </g>
       </g>
+      <path className="avatar-fluff-wink-lid" d={`M${C + 17} 24Q${C + 22} 16.5 ${C + 27} 24`} stroke="#5f84dc" strokeWidth="2.4" strokeLinecap="round" />
       <ellipse cx={C - 34} cy="31" rx="7.5" ry="4.2" fill="#f6bfd2" opacity="0.8" />
-      <ellipse cx={C + 34} cy="31" rx="7.5" ry="4.2" fill="#f6bfd2" opacity="0.8" />
+      <ellipse className="avatar-fluff-wink-blush" cx={C + 34} cy="31" rx="7.5" ry="4.2" fill="#f6bfd2" opacity="0.8" />
+      <g transform={`translate(${C + 34} 12)`}>
+        <path className="avatar-fluff-wink-spark" d={SPARK_PATH} fill="#fff" stroke="#f3a3c2" strokeWidth="1.2" strokeLinejoin="round" />
+      </g>
+      <g transform={`translate(${C + 42} 21) scale(0.55)`}>
+        <path className="avatar-fluff-wink-spark avatar-fluff-wink-spark-late" d={SPARK_PATH} fill="#fff" stroke="#8aaee9" strokeWidth="1.6" strokeLinejoin="round" />
+      </g>
       <path d={`M${C - 4.5} 28Q${C - 2.2} 32.5 ${C} 29Q${C + 2.2} 32.5 ${C + 4.5} 28`} stroke="#8a93b8" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
 
       {/* Soft dots and snowflakes, over everything */}

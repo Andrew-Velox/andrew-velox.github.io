@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import ProfileImage from './ProfileImage';
+import { WINK_EVENT } from './AvatarFluff';
 import { sound } from '../lib/sound';
 
 // The site's own background (body in globals.css), used when the card isn't tinted from the banner
@@ -64,7 +65,7 @@ export default function ProfileCard({
             {/* Victory-hand sticker from Shivam Singh Mer's portfolio repo */}
             <button
               type="button"
-              aria-label="Play victory sound"
+              aria-label="Play victory sound and wink"
               className="absolute left-full top-1/2 ml-2 inline-flex h-7 w-7 -translate-y-1/2 shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:static sm:ml-0 sm:h-8 sm:w-8 sm:translate-y-0"
               onPointerEnter={(event) => {
                 if (event.pointerType !== 'mouse') return;
@@ -78,7 +79,11 @@ export default function ProfileCard({
               }}
               onFocus={(event) => event.currentTarget.matches(':focus-visible') && setStickerUp(true)}
               onBlur={() => setStickerUp(false)}
-              onClick={cheer}
+              onClick={() => {
+                cheer();
+                // The fluffy face on the profile picture winks back
+                window.dispatchEvent(new Event(WINK_EVENT));
+              }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
