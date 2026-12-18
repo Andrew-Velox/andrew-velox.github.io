@@ -1,4 +1,5 @@
 // Hand-picked repositories shown in the GitHub section.
+// The descriptions here are the ones shown; stars, forks and language are refreshed from GitHub at build time.
 
 export interface PinnedRepo {
   name: string;
@@ -15,11 +16,11 @@ export const PINNED_REPOSITORIES: PinnedRepo[] = [
   {
     name: 'animfetch',
     repo: 'Andrew-Velox/animfetch',
-    description: 'An animated terminal system fetch you can work inside, written in Rust. Ships with 18 animations and zero dependencies.',
+    description: 'Animated terminal system fetch you can work inside. 18 animations, zero dependencies.',
     language: 'Rust',
     languageColor: '#dea584',
-    stars: 150,
-    forks: 7,
+    stars: 183,
+    forks: 5,
     url: 'https://github.com/Andrew-Velox/animfetch',
   },
   {
@@ -28,24 +29,24 @@ export const PINNED_REPOSITORIES: PinnedRepo[] = [
     description: 'Full-stack web framework for Zig. HTML syntax directly within Zig code, just like JSX but for Zig!',
     language: 'Zig',
     languageColor: '#ec915c',
-    stars: 334,
-    forks: 14,
+    stars: 456,
+    forks: 29,
     url: 'https://github.com/ziex-dev/ziex',
   },
   {
     name: 'codeforces-stats',
     repo: 'Andrew-Velox/codeforces-stats',
-    description: 'Terminal-based TUI tool to track Codeforces problem solving, ratings, submissions, and contest performance.',
-    language: 'Rust',
-    languageColor: '#dea584',
-    stars: 25,
+    description: 'Codeforces stats cards for your GitHub README, a showcase for competitive programmers.',
+    language: 'JavaScript',
+    languageColor: '#f1e05a',
+    stars: 26,
     forks: 3,
     url: 'https://github.com/Andrew-Velox/codeforces-stats',
   },
   {
     name: 'CF Submission Fetcher',
     repo: 'Andrew-Velox/Codeforces-Submission-Fetcher-Extension',
-    description: 'Chrome extension to fetch Codeforces accepted submissions and export rating-organized READMEs for GitHub repositories.',
+    description: 'Chrome extension that exports your accepted Codeforces submissions as a README.',
     language: 'JavaScript',
     languageColor: '#f1e05a',
     stars: 20,
@@ -55,17 +56,17 @@ export const PINNED_REPOSITORIES: PinnedRepo[] = [
   {
     name: 'awesome-zig-llm',
     repo: 'Andrew-Velox/awesome-zig-llm',
-    description: '⚡ Curated list of awesome Large Language Model (LLM), Machine Learning, and AI projects built with Zig.',
+    description: 'Curated list of LLM, machine learning and AI projects built with Zig.',
     language: 'Zig',
     languageColor: '#ec915c',
-    stars: 13,
-    forks: 1,
+    stars: 24,
+    forks: 4,
     url: 'https://github.com/Andrew-Velox/awesome-zig-llm',
   },
   {
     name: 'rust-user-map',
     repo: 'Andrew-Velox/rust-user-map',
-    description: 'A community-driven interactive world map for Rustaceans to pin their locations and connect worldwide 🦀🗺️',
+    description: 'A community-driven world map where Rustaceans pin their locations.',
     language: 'Rust',
     languageColor: '#dea584',
     stars: 6,

@@ -258,7 +258,8 @@ const LANGUAGE_COLORS: Record<string, string> = {
   Shell: '#89e051',
 };
 
-// Refresh the hand-picked repos with live numbers (stars, forks, description, language).
+// Refresh the hand-picked repos with live numbers (stars, forks, language). The descriptions are
+// curated in the data file and win over GitHub's; GitHub's is only used when the curated one is empty.
 // The list itself stays curated in src/data/repos.ts; a repo whose request fails keeps its
 // hardcoded values, so the section never breaks the build.
 export async function getRepoStats(pinned: PinnedRepo[]): Promise<PinnedRepo[]> {
@@ -280,7 +281,7 @@ export async function getRepoStats(pinned: PinnedRepo[]): Promise<PinnedRepo[]> 
     const language = l.language ?? r.language;
     return {
       ...r,
-      description: l.description || r.description,
+      description: r.description || l.description || '',
       language,
       languageColor: LANGUAGE_COLORS[language] ?? (language === r.language ? r.languageColor : '#8b8b8b'),
       stars: l.stargazers_count,
