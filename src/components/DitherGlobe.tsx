@@ -4,6 +4,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import landPolygons from '../lib/ditherEarth.json';
+import { hideHint, markTried } from '../lib/hints';
 
 type LandPolygon = [number, number][][];
 type ColorName = 'deep' | 'ocean' | 'light' | 'cloud' | 'body';
@@ -355,6 +356,7 @@ function useThrowableSatellite(
       e.preventDefault();
       e.stopPropagation();
       mode = 'held';
+      markTried('satellite');
       held = { id: e.pointerId, offsetX: e.clientX - x, offsetY: e.clientY - y, startX: e.clientX, startY: e.clientY, moved: false };
       trail = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }];
       try {
@@ -713,6 +715,7 @@ export default function DitherGlobe() {
     };
 
     const reveal = () => {
+      hideHint('satellite'); // the whole planet comes up where the note sits
       opened = true;
       pinned = true;
       moveTo(1);

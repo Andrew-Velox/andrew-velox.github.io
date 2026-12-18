@@ -5,6 +5,8 @@ import { useReducedMotion } from 'framer-motion';
 import ProfileImage from './ProfileImage';
 import { WINK_EVENT } from './AvatarFluff';
 import { sound } from '../lib/sound';
+import { markTried } from '../lib/hints';
+import DoodleHint from './ui/DoodleHint';
 
 // The site's own background (body in globals.css), used when the card isn't tinted from the banner
 const PAGE_BG = '#101010';
@@ -40,7 +42,12 @@ export default function ProfileCard({
       className={`mx-auto w-full max-w-3xl transition-colors duration-700 ${className ?? ''}`}
       style={{ backgroundColor: bg }}
     >
-      <InteractiveKoiBanner />
+      <div className="relative">
+        <InteractiveKoiBanner />
+        <DoodleHint id="koi" point="up-left" delay={2500} className="right-4 top-[17%] sm:top-auto sm:bottom-3 sm:right-6">
+          tap the water to feed the koi
+        </DoodleHint>
+      </div>
 
       <div className="relative px-4 pb-24 transition-[padding] duration-500 ease-out sm:px-0">
         {/* Avatar overlapping the banner's bottom edge, with a card-colored
@@ -83,6 +90,7 @@ export default function ProfileCard({
                 cheer();
                 // The fluffy face on the profile picture winks back
                 window.dispatchEvent(new Event(WINK_EVENT));
+                markTried('wink');
               }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -99,6 +107,9 @@ export default function ProfileCard({
                 }}
               />
             </button>
+            <DoodleHint id="wink" point="down-left" delay={9500} className="bottom-[70%] left-full ml-9 sm:ml-0">
+              tap me
+            </DoodleHint>
           </div>
           <p className="mt-1 text-sm sm:text-base text-white/60">Software Engineer.</p>
           {bio && (

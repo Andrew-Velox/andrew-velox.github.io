@@ -11,6 +11,7 @@ import SeasonParticles, { type Landing } from "./season-particles";
 import { Water } from "./water";
 import { DRAGON, SEGMENTS, TAU, drawKoi, makeBlobs, makeKoi, rand, type Koi } from "./koi-draw";
 import Branch from "./branch";
+import { markTried } from "../../lib/hints";
 
 interface Food {
   x: number;
@@ -758,6 +759,7 @@ export default function KoiPond({ children }: { children?: React.ReactNode }) {
   // drag is not a click, and neither is a click on a link or button.
   const handleClick = (event: React.MouseEvent) => {
     if (isControl(event.target)) return;
+    markTried("koi");
     const { x, y } = toLocal(event.clientX, event.clientY);
     const s = sim.current;
     s.pointer.speed = 0;

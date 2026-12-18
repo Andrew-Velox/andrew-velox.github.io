@@ -8,6 +8,7 @@ import SakuraTree from './SakuraTree';
 import DitherGlobe from './DitherGlobe';
 import VisitorCounter from './VisitorCounter';
 import SketchAvatar from './SketchAvatar';
+import DoodleHint from './ui/DoodleHint';
 
 export default function DynamicFooter() {
   // The contact page is the "let's talk" page already, so it goes without the globe footer
@@ -61,6 +62,9 @@ export default function DynamicFooter() {
 
           <div data-footer-globe="" className="relative mt-2 w-full sm:-mb-16 sm:overflow-hidden">
             <DitherGlobe />
+            <DoodleHint id="satellite" point="down-right" className="left-[6%] top-1 sm:left-[calc(50%-21rem)]">
+              grab the satellite, throw it
+            </DoodleHint>
 
             <p className="footer-glass absolute bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-black/60 px-3 py-1 text-[11px] text-white/80 backdrop-blur-md sm:hidden">
               © {new Date().getFullYear()} Mohabbat
