@@ -37,4 +37,14 @@ export const CONTRIBUTIONS: Contribution[] = [
     stars: 12108,
     mergedPrs: 1,
   },
+  {
+    repo: 'floci-io/floci',
+    about: 'Lightweight, free local emulator for AWS services, written in Java',
+    work: 'Made SNS DeleteTopic idempotent, matching AWS behaviour',
+    role: 'Contributor',
+    language: 'Java',
+    languageColor: '#b07219',
+    stars: 32609,
+    mergedPrs: 1,
+  },
 ];
