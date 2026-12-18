@@ -1,4 +1,4 @@
-import { Activity, Star } from 'lucide-react';
+import { Activity, GitCommitHorizontal, GitPullRequest, Star, Users } from 'lucide-react';
 import { getGithubSummary } from '../lib/github';
 import ContributionSkyline from './ui/contribution-skyline';
 import RecentActivity from './RecentActivity';
@@ -12,11 +12,18 @@ export default async function GithubActivity({ user }: { user: string }) {
   const contributionRange = ranges.find((range) => range.key === 'last') ?? ranges[0];
   const contributionDays = contributionRange?.days ?? [];
 
+  const mergedShare = prs > 0 ? prsMerged / prs : 0;
   const stats = [
-    { label: 'Stars', value: fmt(stars), note: `across ${fmt(repos)} repositories` },
-    { label: 'Followers', value: fmt(followers), note: 'on GitHub' },
-    { label: 'Commits', value: fmt(commits), note: 'public, all time' },
-    { label: 'Pull requests', value: fmt(prs), note: `${fmt(prsMerged)} merged` },
+    { label: 'Stars', icon: Star, value: fmt(stars), note: `across ${fmt(repos)} repositories` },
+    { label: 'Followers', icon: Users, value: fmt(followers), note: 'on GitHub' },
+    { label: 'Commits', icon: GitCommitHorizontal, value: fmt(commits), note: 'public, all time' },
+    {
+      label: 'Pull requests',
+      icon: GitPullRequest,
+      value: fmt(prs),
+      note: `${fmt(prsMerged)} merged · ${Math.round(mergedShare * 100)}%`,
+      share: mergedShare,
+    },
   ];
 
   return (
@@ -45,15 +52,29 @@ export default async function GithubActivity({ user }: { user: string }) {
 
         <div className={`min-w-0 self-start ${activity.length === 0 ? 'col-span-2' : ''}`}>
           <PanelHeading icon={Star}>Overview</PanelHeading>
-          <div className="mt-4 space-y-2 sm:mt-5 sm:space-y-3">
-            {stats.map((s) => (
-              <div key={s.label} className="rounded-xl border border-white/10 bg-black/25 px-2.5 py-2 sm:px-4 sm:py-3">
-                <p className="truncate font-mono text-[9px] uppercase tracking-[0.02em] text-white/50 sm:text-[10px] sm:tracking-[0.18em]">{s.label}</p>
-                <p className="mt-0.5 truncate text-base font-semibold text-white sm:mt-1 sm:text-xl">{s.value}</p>
-                <p className="hidden truncate text-[11px] text-white/40 sm:block">{s.note}</p>
+          {/* One panel, the figures split by hairlines; the merged share of the pull requests is drawn as a bar */}
+          <dl className="mt-4 divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/10 bg-black/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:mt-5">
+            {stats.map(({ label, icon: Icon, value, note, share }) => (
+              <div key={label} className="px-2.5 py-2.5 sm:px-4 sm:py-4">
+                <dt className="flex min-w-0 items-center gap-1.5 text-[10px] leading-4 text-white/45 sm:text-xs">
+                  <Icon className="hidden h-3.5 w-3.5 shrink-0 text-white/35 sm:block" strokeWidth={1.5} aria-hidden />
+                  <span className="truncate">{label}</span>
+                </dt>
+                <dd className="mt-1 truncate text-base font-semibold leading-tight tracking-tight tabular-nums text-white sm:mt-1.5 sm:text-2xl">
+                  {value}
+                </dd>
+                <dd className="mt-0.5 hidden truncate text-[11px] leading-4 tabular-nums text-white/35 sm:block">{note}</dd>
+                {share !== undefined && (
+                  <dd className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06] sm:mt-3" aria-hidden>
+                    <span
+                      className="block h-full rounded-full bg-violet-300/70 shadow-[0_0_8px_rgba(196,181,253,0.45)]"
+                      style={{ width: `${Math.round(share * 100)}%` }}
+                    />
+                  </dd>
+                )}
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </div>
     </div>
